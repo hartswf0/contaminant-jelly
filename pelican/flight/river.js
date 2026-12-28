@@ -1,0 +1,233 @@
+import * as T from 'three'
+import {group,mesh,mat,V,paint,pi} from './model.js'
+import {lens} from './lens.js'
+import {cell} from './cytoplasm.js'
+import {chamber} from './chamber.js'
+import {office} from './office.js'
+import {palm} from './palm.js'
+import {bird} from './bird.js'
+import {record,echo} from './recall.js'
+import {bill,wages} from './residue.js'
+import {foley} from './foley.js'
+const {min,max,abs,sin,cos,exp}=Math
+const {smoothstep:S,lerp:L,clamp}=T.MathUtils
+const windowed=(t,a,b,c,d)=>S(t,a,b)*(1-S(t,c,d))
+function spline(keys,t){
+ let j=keys.findIndex(k=>t<=k[0])
+ if(j<1)return keys[j===0?0:keys.length-1].slice(1)
+ let a=keys[max(0,j-2)],b=keys[j-1],c=keys[j],d=keys[min(keys.length-1,j+1)],dur=c[0]-b[0],u=(t-b[0])/dur
+ return b.slice(1).map((v,n)=>{
+   let i=n+1,d0=(c[i]-a[i])*dur/(c[0]-a[0]),d1=(d[i]-b[i])*dur/(d[0]-b[0])
+   if((b[i]-a[i])*(c[i]-b[i])<=0)d0=0
+   if((d[i]-c[i])*(c[i]-b[i])<=0)d1=0
+   return L(v,c[i],u*u*(3-2*u))+u*(1-u)*((1-u)*d0-u*d1)
+ })
+}
+const route=[
+[0,1.19,.66,8.25, .11,.13,.18,49],
+[2,-1.13,.19,5.23, 0,0,.5,48],
+[3.8,-.16,-.03,2.22, 0,0,-.47,57],
+[4.88,.02,.02,.6, .09,.09,-1.57,65],
+[6.3,-.33,.23,-2.5, -1.38,.62,-5.9,69],
+[8,-1.38,.81,-6.7, -.94,.36,-9.5,66],
+[9.45,-1.27,.51,-8.81, -.14,.16,-9.79,60],
+[10.42,-1.11,.29,-9.53, -.35,.27,-9.66,54],
+[11.13,-.72,.36,-10.06, -.06,.1,-10.94,59],
+[12.25,-.38,.32,-9.68,0,-.15,-12,60],
+[28.9,-.38,.32,-9.68,0,-.15,-12,60],
+[30,-.17,.18,-10.35, 0,0,-12.23,55],
+[31.13,.03,.014,-11.51,0,0,-14.23,59],
+[32.06,0,0,-12.67,.04,.07,-21.6,51],
+[34.49,1.32,-.52,-17.1,0,0,-21.55,47],
+[36.85,.01,.02,-20.18,0,0,-23,61],
+[38.3,-.02,.03,-22.96,.04,-.04,-26.3,68],
+[39.9,.27,.12,-27.66,.29,-.67,-31.27,67],
+[41.15,.08,-.1,-30.67,.74,-1.22,-33.19,55],
+[42.35,.07,.03,-31.99,.54,-1.14,-33.74,54],
+[44.2,.02,.17,-31.7,-.25,-.69,-34.96,53],
+[45.93,.27,-.42,-32.58,.54,-1.43,-33.95,45],
+[47.48,.17,-.32,-32.31,.54,-1.4,-33.66,47],
+[49.09,-.23,.08,-31.56,-.48,-.4,-35.41,45],
+[50.53,-.23,.05,-31.64,-.47,-.49,-35.5,43],
+[52,.12,-.05,-31.96,.58,-1.39,-33.81,47],
+[53.55,.3,-.56,-32.93,.59,-1.47,-33.9,44],
+[55.46,-.04,-.05,-32,.31,-1.08,-34.33,51],
+[57.81,-.02,.1,-31.83,-.17,-.86,-35.03,49],
+[59.45,-.2,.2,-31.83,-.45,-.43,-35.3,44],
+[61.9,-.635,-.37,-33.62,-.65,-.49,-35.7,42],
+[64,-.646,-.494,-35.33,-.646,-.494,-36.2,46],
+[65,-.646,-.494,-35.67,-.646,-.494,-36.2,46]]
+function makeScene(){
+ const sc=new T.Scene()
+ sc.background=new T.Color(0x587474);sc.fog=new T.FogExp2(0x587474,.083)
+ let hemi=new T.HemisphereLight(0xfff1d7,0x633f32,1.45)
+ const key=new T.DirectionalLight(0xffe0b7,2.25),rim=new T.DirectionalLight(0xbde2e1,1.48)
+ key.position.set(-4,6,4);rim.position.set(3,1,-4)
+ sc.add(hemi,key,rim)
+ return sc
+}
+export function river(){
+ const c=document.getElementById('stage')
+ const test=location.hash==='#inside'
+ const r=new T.WebGLRenderer({canvas:c,antialias:false,preserveDrawingBuffer:test,powerPreference:'high-performance'})
+ document.body.classList.add('river')
+ c.setAttribute('aria-label','Fly through a memory. Drag up or down to travel. Tap for grain. Hold and release to take it away.')
+ const scene=makeScene(),cam=new T.PerspectiveCamera(51,1,.004,70)
+ const first=group(scene),second=group(scene,0,0,-22),a=cell(first,false),b=cell(second,true)
+ const room=group(scene,0,0,-12),box=chamber(room),pigeon=bird(0)
+ room.add(pigeon.root);pigeon.root.scale.setScalar(.184);pigeon.root.rotation.y=-pi/2
+ const warm=new T.PointLight(0xffce83,1.05,4,1.5);room.add(warm);warm.position.set(-.23,.72,.92)
+ const hopper=new T.PointLight(0xffb646,0,1.82,1.6);room.add(hopper);hopper.position.set(0,-.67,.62)
+ const cubicle=group(scene,-.646,-4.522,-35.3);cubicle.scale.setScalar(3.8)
+ const terminal=office(cubicle),hand=palm(cubicle)
+ const nearBill=bill(room),deposit=wages(cubicle)
+ const memory=record(),audio=foley()
+ let seed=725
+ const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+ const dust=[]
+ for(let i=0;i<7400;i++)dust.push(rand()*13-6.5,rand()*12-6,rand()*44-35)
+ const motes=new T.Points(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(dust,3)),new T.PointsMaterial({size:.018,color:0xffe0b3,opacity:.51,transparent:true,depthWrite:false}))
+ scene.add(motes)
+ const finish=lens(r)
+ const screen=new T.WebGLRenderTarget(760,708,{samples:0});screen.texture.colorSpace=T.SRGBColorSpace
+ terminal.awaken(screen.texture,99)
+ const blend={value:0},res={value:new T.Vector2()}
+ terminal.glass.onBeforeCompile=s=>{
+   Object.assign(s.uniforms,{registration:blend,resolution:res})
+   s.fragmentShader='uniform float registration; uniform vec2 resolution;\n'+s.fragmentShader.replace('#include <map_fragment>', 'diffuseColor*=texture2D(map,mix(vMapUv,gl_FragCoord.xy/resolution,registration));')
+ }
+ const observer=new T.PerspectiveCamera(61,4/3,.015,48)
+ let width=0,height=0,pitch=0,yaw=0,lean=0,drift=0,loop=0
+ function size(){
+   width=innerWidth;height=innerHeight
+   r.setPixelRatio(Math.min(devicePixelRatio||1,1.65,Math.sqrt(1580000/width/height)))
+   r.setSize(width,height,false);cam.aspect=width/height
+ }
+ size()
+ function draw(t,air=t){
+   if(width!==innerWidth||height!==innerHeight)size()
+   const m=memory.read(t),w=memory.read(t,true)
+   const live=windowed(t,11.04,12.15,28.92,30.32),desk=S(t,39,41.46)
+   const portrait=clamp((1-cam.aspect)/.55,0,1)
+   blend.value=S(t,61.1,64.1);res.value.set(c.width,c.height)
+   const params=spline(route,t)
+   const eye=cam.position.set(...params.slice(0,3)),look=V(...params.slice(3,6))
+   const stroke=m.approach+(1-m.approach)*(1-S(m.since,.02,.46))
+   const seedDip=m.dip*(.78+.22*cos(14*m.since))
+   const move=.08*sin(t*2.7)+.055*sin(t*1.41)
+   const gap=1.65+move-.53*m.valence+.24*m.withdraw-.24*m.anticipation
+   const x=(.08*sin(t*1.66)+.15*m.withdraw)*(1-stroke)
+   const z=L(L(gap,.448,seedDip),-.01*m.contact,stroke)
+   const y=-.033-.041*cos(3.71*t)*(1-stroke)-.92*seedDip+.09*m.withdraw
+   pigeon.root.position.set(x,y,z);pigeon.pose(0,0,0,t)
+   const pass=S(t,29.14,30.83)
+   box({...m,time:t,pass})
+   warm.intensity=1.12+.74*m.valence-.48*m.loss+.11*sin(t*1.8)
+   hopper.intensity=m.open*(.89+.37*m.food)
+   let blink=exp(-(((m.since-.08)/.109)**2))
+   const asBird=V(x-.049,.364+y+.169*seedDip,z-12+.68)
+   nearBill.visible=t>11.45&&t<30.81
+   nearBill.position.copy(pigeon.root.position)
+   pigeon.root.visible=!nearBill.visible
+   eye.lerp(asBird,live)
+   look.lerp(V(.04,-.09-.98*m.dip-.022*m.open+.14*stroke-.20*m.anticipation,-12+.35*m.dip),live)
+   let wobble=.024+.013*cos(air*2.2)
+   eye.y+=wobble*sin(air*2.22)+live*.015*m.loss*sin(t*49)
+   eye.x+=.019*sin(air*1.13)
+   const baseFoV=params[6]+portrait*(8+live*8+desk*4)+live*(2*m.withdraw+5*stroke)
+   cam.fov=baseFoV;cam.near=.004+.105*windowed(t,11.13,11.65,29.8,30.72)
+   cam.lookAt(look)
+   cam.rotateZ(.035*sin(.75*t)+live*(.114*m.withdraw+.034*sin(t*3.55)-.06*stroke)+desk*.036*w.loss)
+   cam.rotateY(yaw*(1-blend.value));cam.rotateX(pitch)
+   cam.updateProjectionMatrix();cam.updateMatrixWorld()
+   motes.position.set(sin(air*.26)*.24,cos(air*.17)*.16,cos(air*.29)*.22)
+   const hit=w.since<1?w.since:-1
+   terminal.press(t,hit);deposit(w)
+   hand(t,hit<0?0:exp(-6*hit)*min(1,hit*36),clamp(w.withdraw-.61*w.anticipation+.17+.22*sin(t*2.18),0,1))
+   scene.fog.density=.083-.074*windowed(t,5,9,29,32)-.074*desk
+   first.visible=t<9.9;second.visible=t>28.95&&t<42;cubicle.visible=t>35;room.visible=t<32.4
+   if(first.visible)a(t,eye.z,m.valence)
+   if(second.visible)b(t,eye.z+22,m.valence)
+   if(cubicle.visible){
+     // The CRT sees the very same box, from beside the bird. No video plate.
+     cubicle.visible=second.visible=false
+     const k=t-echo;nearBill.visible=false;pigeon.root.visible=true
+     box({...w,time:k,pass:S(t,59.74,61.36)})
+     room.visible=true
+     const pos=pigeon.root.position.clone()
+     pigeon.root.position.set(.04,-.03-.82*w.dip,L(1.17-.32*w.valence,.02,max(w.approach,1-S(w.since,.02,.39))))
+     pigeon.root.position.x+=S(t,59.32,61.56)*1.71
+     const scan=spline([[59,-1.77,.29,-10.09,0,-.23,-11.22,61],[60.41,-.65,.24,-10.32,0,0,-12,54],[61.93,.01,.012,-11.34,0,0,-14,56],[62.9,0,0,-12.24,0,0,-19,52],[64,.66,.29,-13.18,.1,.09,-21.89,49],[65,1.19,.66,-13.75,.11,.13,-21.82,49]],t)
+     first.visible=t>59.5;first.position.z=-22
+     if(first.visible)a(0,scan[2]+22,0)
+     const join=S(t,63.15,65)
+     if(t>=63.2)room.visible=false
+     motes.position.z-=22*join
+     observer.position.set(...scan.slice(0,3))
+     observer.position.y+=wobble*sin(air*2.22)*join
+     observer.position.x+=.019*sin(air*1.13)*join
+     observer.lookAt(V(...scan.slice(3,6)))
+     observer.rotateY(yaw*join)
+     observer.fov=scan[6]+8*portrait*join
+     observer.aspect=L(4/3,cam.aspect,blend.value)
+     observer.updateProjectionMatrix()
+     const fog=scene.fog.density
+     scene.fog.density=L(fog,.083,S(t,61,63.6))
+     warm.intensity=1.19+.9*w.valence;hopper.intensity=w.open
+     r.setRenderTarget(screen);r.render(scene,observer);r.setRenderTarget(null)
+     scene.fog.density=fog;first.visible=false;first.position.z=0;motes.position.z+=22*join;
+     pigeon.root.position.copy(pos);cubicle.visible=true;second.visible=t<42;room.visible=false
+   }
+   finish(scene,cam,air,live,live*(blink*.58+m.loss*.37),live*m.withdraw+desk*w.withdraw,live*m.valence+desk*w.valence)
+   audio.update(t,m,w)
+   return [t,cam.position.toArray().map(x=>+x.toFixed(2)),r.info.render.calls,r.info.render.triangles]
+ }
+ if(test){window.frame11=draw;window.recall11=memory;return}
+ let t=0,last=0,now=0,travel=0,drag=null,rest=0,reverse=false,freeze=false
+ function run(ms){
+   const dt=last?Math.min(.08,(ms-last)/1000):0;last=ms;now+=dt
+   if(!document.hidden){
+     const ease=1-exp(-dt*8)
+     yaw+=(lean-yaw)*ease;pitch+=(drift-pitch)*ease
+     rest=max(0,rest-dt)
+     if(!drag&&rest===0){lean*=exp(-dt*1.65);drift*=exp(-dt*1.65)}
+     let v=travel*ease;travel-=v
+     if(!freeze&&!drag&&rest===0)v+=dt*(reverse?-1.9:1)
+     t=(t+v+65)%65
+     draw(t,now)
+   }
+   requestAnimationFrame(run)
+ }
+ c.onpointerdown=e=>{
+   if(drag)return
+   audio.start();c.setPointerCapture(e.pointerId)
+   drag={id:e.pointerId,x:e.clientX,y:e.clientY,dist:0,at:performance.now()}
+ }
+ c.onpointermove=e=>{
+   if(!drag||e.pointerId!==drag.id)return
+   let dx=e.clientX-drag.x,dy=e.clientY-drag.y
+   drag.dist+=Math.hypot(dx,dy)
+   lean=clamp(lean-dx/width*1.44,-.96,.96)
+   travel=clamp(travel-dy/height*24,-45,45)
+   drag.x=e.clientX;drag.y=e.clientY
+ }
+ c.onpointerup=e=>{
+   if(!drag||e.pointerId!==drag.id)return
+   if(drag.dist<10){
+     const r=performance.now()-drag.at>490?-1:1
+     if(!memory.write(t,r)){travel=t<11.5?min(3.5,11.82-t):t<41.5?min(3.5,41.72-t):min(2.6,65.5-t)}
+     reverse=false;freeze=false
+   }else{rest=.44;reverse=false}
+   drag=null
+ }
+ c.onpointercancel=onblur=()=>{drag=null;travel=0;lean=0}
+ c.onwheel=e=>{e.preventDefault();audio.start();travel=clamp(travel+e.deltaY*.013,-25,25);reverse=false}
+ onkeydown=e=>{
+   audio.start()
+   if(e.key===' ')freeze=!freeze
+   if(e.key==='ArrowUp'||e.key==='ArrowRight')travel+=2.4
+   if(e.key==='ArrowDown'||e.key==='ArrowLeft')travel-=2.4
+   if(e.key==='Enter')memory.write(t,e.shiftKey?-1:1)
+ }
+ requestAnimationFrame(run)
+}

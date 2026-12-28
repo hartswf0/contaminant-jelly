@@ -1,6 +1,16 @@
 # Pelican · The Night Shift
 
-[Fly through the network](./index.html#pulse) · [Desk](./index.html) · [Follow the 48-second walk](./index.html#watch) · [Research and experiments](./notes.html) · [Airframe](./index.html#world) · [Last thought](./index.html#wake)
+[Enter the memory](./index.html#memory) · [Dual sensorium prompt](./sensorium.md) · [Research](./notes.html) · [Office](./index.html#desk) · [Office walk](./index.html#walk) · [Airframe](./index.html#world) · [Last thought](./index.html#wake)
+
+## One memory, two bodies
+
+The default route is a 65-second continuous loop. A nearby observer enters a cutaway neuron and approaches a pigeon in a chamber. Five pecks leave marks on the same key. The memory opens again in a worker’s hand. The monitor is a second camera looking into the same chamber. The journey closes by aligning its view with the opening cell.
+
+Touch once for sound. Drag up to advance, down to return or sideways to look. During the first-person pecks or clicks, tap for grain or hold for half a second and release to remove it. An intervention replaces a nearby contact or adds one in the gap. The worker encounters the same sequence 30 seconds after the pigeon. Revisiting a moment preserves the changes until reload. The arrow keys move, Space pauses and Enter or Shift+Enter gives or takes grain.
+
+Each remembered event trains two separate seeded models in flight/recall.js using the existing network in flight/learning.js. The default contact times and outcomes are authored. Predictions and their changes affect the reach, withdrawal and readiness of the two bodies. Both views reconstruct state from the event history, so moving backward does not add training. The cell opening, travel between brains and grain on the desk are fictional. See the notes for the limits of the analogy.
+
+## Earlier office route
 
 The desk is waiting for a click. Leave the mouse alone for nine seconds or stand up. Your work begins to arrive at the other two desks. Follow the overhead names and the colored lines. As each worker joins the refusal their hand leaves the mouse. The queue keeps growing. Return to the original chair to see it and decide whether to start another shift.
 
@@ -22,8 +32,13 @@ Six seeded learners have separate clocks, policies, histories, and weights. The 
 
 ## Checks and recovery
 
-Commit 7eee037 restores the earlier office and its simpler learning model. Commit 3de3708 restores the film corridor. Rebuild each from its own source and embedded assets.
+Commit 4984a01 restores the prior luminous circuit. Commit 7eee037 restores the earlier office and its simpler learning model. Commit 3de3708 restores the film corridor. Rebuild each from its own source and embedded assets.
 
 - Model tests cover deliveries in silence, response cost, ratio boundaries, trace delay, probability normalization and bounded values. They test the implemented learning rule, not biological validity.
 - With a stub renderer the route checks both screen sizes, returns to the chair, enters both workers and the wall, tracks the guided intervention, and checks the previous flight, impact, and return paths. The packaged fallback has a separate check.
 - Chromium with software WebGL was used for rendered views and interaction checks. Independent review caught an output slipping offscreen and ambiguous activation in portrait. The revised camera pulls back as the bird emerges, dims the alternatives and traces the selected path in light. Frame pacing on physical phones is unmeasured.
+
+
+## Checks for the memory passage
+
+The recall tests check changed outcomes, replay, the 30-second correspondence and independent learning. Software WebGL frames were inspected in both orientations, including the monitor registration across the loop. A separate reviewer flagged the bill and overly polished nucleus. The revised version narrows the bill, adds a keratin ridge, and gives the cell an irregular translucent membrane. Touch emulation verified a loss, a return and a reward. Web Audio produced a nonzero signal after touch. Performance on a physical phone remains unmeasured.

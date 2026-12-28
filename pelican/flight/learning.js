@@ -86,6 +86,12 @@ export function learner(id,human=false){
    if(free)a.delivery={...a.last,atTime:a.time}
    a.history.push(a.last);if(a.history.length>42)a.history.shift()
  }
+ // The interactive memory supplies its own signed outcome without restarting the clock.
+ a.experience=(j,r)=>{
+   a.trial++
+   apply(j,r)
+   if(r>0)a.clock=0
+ }
  a.act=j=>{
    let r=0
    a.trial++

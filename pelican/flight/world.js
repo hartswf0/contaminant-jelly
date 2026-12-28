@@ -666,7 +666,7 @@ if(lab)window.renderFrame=(k,t,options={})=>{floor.debug(options.office);dream=!
 $('loading').hidden=true
 if(!lab){
  floor.bind()
- if(location.hash==='#watch')floor.watch()
+ if(location.hash==='#walk')floor.watch()
  floor.trigger=fire
  $('outside').onclick=()=>select(0)
  $('memory').onclick=()=>select(4)

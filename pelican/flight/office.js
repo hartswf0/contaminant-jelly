@@ -46,7 +46,7 @@ function terminal(p){
  const back=c.createRadialGradient(310,226,18,310,226,365)
  back.addColorStop(0,'#103e2e');back.addColorStop(.76,'#062c24');back.addColorStop(1,'#01120e')
  let last=-1
- return {awaken,refresh(t,age){
+ return {screen,awaken,refresh(t,age){
    if(shift)return
    let frame=Math.floor(t*14)
    if(last===frame)return
@@ -389,7 +389,7 @@ export function office(parent){
  let light=new T.PointLight(0x8affb3,.069,1.2,2)
  light.position.set(0,1.025,.085);parent.add(light)
  let shift=0
- return {mouse,pad:V(.315,.804,.355),cable,awaken(texture,cycle=1){
+ return {glass:crt.screen,mouse,pad:V(.315,.804,.355),cable,awaken(texture,cycle=1){
    shift=texture?Math.max(1,Math.floor(cycle)):0
    crt.awaken(texture,shift)
    light.color.setHex(shift?[0xbad9f2,0x94dfee,0xffc176][(shift-1)%3]:0x8affb3)
