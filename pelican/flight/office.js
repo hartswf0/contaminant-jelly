@@ -27,7 +27,7 @@ function terminal(p){
    const next=texture?Math.max(1,Math.floor(cycle||1)):0
    if(screen.map===(texture||map)&&shift===next)return
    screen.map=texture||map
-   shift=next;last=-1;mask.opacity=shift?1:0
+   shift=next;last=-1;mask.opacity=shift&&shift!==99?1:0
    if(!shift)return
    const g=overlay.image.getContext('2d')
    g.clearRect(0,0,640,480)

@@ -39,6 +39,7 @@ const cells=pos.map(([y,z],i)=>{
  return {b,frame,face,hit,count:0,last:-1}
 })
 const nested=passage(cells),sleep=waking()
+const floor=nested.floor
 let dream=false,cycle=0,wakeAge=-1,monitorCycle=-1
 let depth=0,age=-1,clicks=0,source=null,queue=[],lastLabel=-1
 const padLight=flare(plane)
@@ -413,7 +414,7 @@ function travel(x,d=0,tour=false){
  if(od>0||d>0){
  if(tour&&od<1&&d>=1)next(3,1,2.7)
  if(tour&&od<5.5&&d>=5.5){
- for(let m of nested.memories)if(m.d>od){next(3,m.d,2.1);push(3,m.d,8.06)}
+ for(let m of nested.memories)if(m.d>od){next(3,m.d,2.1);push(3,m.d,1.1)}
  next(3,5.5,2.35)
  }
  next(3,d,Math.min(7.32,.68+Math.abs(od-d)*(tour?1.92:1.14)))
@@ -486,6 +487,7 @@ function tour(){
  travel(3,6.5,true)
 }
 function advance(dt){
+ floor.tick(dt,clock<0&&age<0&&!go&&!play&&route===3&&Math.abs(depth-6.5)<.001)
  let step=pause?0:slow?dt*.25:dt
  if(clock>=0){
  const before=clock
@@ -572,6 +574,8 @@ function gesture(){
 }
 let mouse=e=>new T.Vector2(e.clientX,e.clientY)
 c.onpointerdown=e=>{
+ if(floor.input(e,0))return
+ if(floor.active){c.setPointerCapture(e.pointerId);tapAt=mouse(e);return}
  if(filmIndex>=0&&!go){pause=false;recall=-1;swim.down(e);c.setPointerCapture(e.pointerId);labels();return}
 
  c.setPointerCapture(e.pointerId);fingers.set(e.pointerId,mouse(e))
@@ -580,6 +584,8 @@ c.onpointerdown=e=>{
  startFrame=frameNo;tapAt=fingers.size===1?mouse(e):null;gesture()
 }
 c.onpointermove=e=>{
+ if(floor.input(e,1))return
+ if(floor.active){if(tapAt&&mouse(e).distanceTo(tapAt)>7)tapAt=null;return}
  if(filmIndex>=0&&!go){swim.move(e);return}
  if(!fingers.has(e.pointerId))return
  if(age>=0&&!pause)return
@@ -608,7 +614,8 @@ function pick(v){
  const ic=nested.inner
  ray.setFromCamera(xy,ic)
  let p=nested.mousePoint.clone().project(ic)
- if(ray.intersectObject(nested.desk.mouse,true).length||Math.hypot((xy.x-p.x)*innerWidth,(xy.y-p.y)*innerHeight)<85){fire();return}
+ if(ray.intersectObject(nested.desk.mouse,true).length||Math.hypot((xy.x-p.x)*innerWidth,(xy.y-p.y)*innerHeight)<85){if(floor.active)floor.click();else fire();return}
+ if(floor.active)return
  if(depth<6.88)select(4)
  else{leave();goal=4;travel(3,6.5)}
  }else tour()
@@ -630,13 +637,14 @@ function pick(v){
  if(has(plane)){select(6);return}
  if(has(boat)){select(7);return}
 }
-c.onpointerup=e=>{swim.up(e);if(tapAt&&mouse(e).distanceTo(tapAt)<6)pick(tapAt);tapAt=null;fingers.delete(e.pointerId);gesture()}
-c.onpointercancel=e=>{swim.up(e);fingers.delete(e.pointerId);tapAt=null;gesture()}
+c.onpointerup=e=>{if(floor.input(e,2))return;swim.up(e);if(tapAt&&mouse(e).distanceTo(tapAt)<6)pick(tapAt);tapAt=null;fingers.delete(e.pointerId);gesture()}
+c.onpointercancel=e=>{if(floor.input(e,3))return;swim.up(e);fingers.delete(e.pointerId);tapAt=null;gesture()}
 c.onlostpointercapture=e=>swim.up(e)
-c.onwheel=e=>{e.preventDefault();if(filmIndex>=0){swim.wheel(-e.deltaY);return}if(age>=0&&!pause)return;if(age<0&&clock<0&&filmIndex<0)leave();zoom=clamp(zoom*Math.exp(e.deltaY*.0012),depth>.1?.58:.14,depth>.1?1.31:3.6)}
+c.onwheel=e=>{e.preventDefault();if(floor.active)return;if(filmIndex>=0){swim.wheel(-e.deltaY);return}if(age>=0&&!pause)return;if(age<0&&clock<0&&filmIndex<0)leave();zoom=clamp(zoom*Math.exp(e.deltaY*.0012),depth>.1?.58:.14,depth>.1?1.31:3.6)}
 onkeydown=e=>{
  if(editing||$('about').open)return
  let k=e.key.toLowerCase()
+ if(floor.key(k,true)){e.preventDefault();return}
  if((e.target.id==='timeline'||e.target.id==='exposure')&&k.startsWith('arrow'))return
  if(filmIndex>=0){
  if(['w','s','a','d','arrowright','arrowleft','arrowup','arrowdown'].includes(k)){e.preventDefault();pause=false;swim.key(k,true);return}
@@ -651,15 +659,20 @@ onkeydown=e=>{
  if(k==='arrowright')select((goal+1)%8)
  if(k==='arrowleft')select((goal+7)%8)
 }
-onkeyup=e=>{swim.key(e.key.toLowerCase(),false);held.delete(e.key.toLowerCase())}
-onblur=()=>{swim.stop();held.clear();fingers.clear();tapAt=null}
+onkeyup=e=>{floor.key(e.key.toLowerCase(),false);swim.key(e.key.toLowerCase(),false);held.delete(e.key.toLowerCase())}
+onblur=()=>{floor.clear();swim.stop();held.clear();fingers.clear();tapAt=null}
 labels();messageAt=performance.now()
-if(lab)window.renderFrame=(k,t,options={})=>{dream=!!options.dream;if(dream)sleep.choose(options.catches?{items:options.catches}:journal,options.bay||0);clock=options.clock??-1;level=options.level??0;filmIndex=options.reel??-1;frameNo=(18*t)%144;epoch=t-clock;depth=options.d||0;age=options.age??-1;goal=station(k,depth);labels();hint('');bay=swim.bird=options.bay||0;swim.seek(options.scene??Math.max(0,filmIndex),frameNo);swim.x=options.x||0;swim.y=options.y||0;zoom=options.zoom||1;yaw=options.yaw||0;pitch=options.pitch||0;return update(t,k)}
+if(lab)window.renderFrame=(k,t,options={})=>{floor.debug(options.office);dream=!!options.dream;if(dream)sleep.choose(options.catches?{items:options.catches}:journal,options.bay||0);clock=options.clock??-1;level=options.level??0;filmIndex=options.reel??-1;frameNo=(18*t)%144;epoch=t-clock;depth=options.d||0;age=options.age??-1;goal=station(k,depth);labels();hint('');bay=swim.bird=options.bay||0;swim.seek(options.scene??Math.max(0,filmIndex),frameNo);swim.x=options.x||0;swim.y=options.y||0;zoom=options.zoom||1;yaw=options.yaw||0;pitch=options.pitch||0;return update(t,k)}
 $('loading').hidden=true
 if(!lab){
+ floor.bind()
+ if(location.hash==='#watch')floor.watch()
+ floor.trigger=fire
+ $('outside').onclick=()=>select(0)
+ $('memory').onclick=()=>select(4)
  if(location.hash==='#wake'){startEnding(true);clock=19.8}
  else if(location.hash==='#desk'){route=3;depth=6.5;goal=4;labels()}
  else if(location.hash==='#impact')startEnding()
- else if(location.hash==='#films'||location.hash==='#swim'||!location.hash){route=3;depth=1.9;memory(0)}
+ else if(location.hash!=='#world'){route=3;depth=6.5;goal=4;labels()}
  let last=0,previous='';function anim(now){let dt=Math.min((now-last)/1000,.09);last=now
  if(!editing&&!$('about').open){advance(dt);let id=pause?[clock,route,depth,bay,yaw,pitch,zoom,...pan.toArray(),innerWidth,innerHeight].join():'';if(!pause||id!==previous)update(t+(pause?0:slow?.25:1)*dt,route);previous=id}requestAnimationFrame(anim)}requestAnimationFrame(anim)}

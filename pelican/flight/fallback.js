@@ -106,4 +106,4 @@ function wakeStill(){
 q('wake').onclick=wakeStill
 if(location.hash==='#wake')wakeStill()
 else show(location.hash==='#impact'?19:0)
-if(location.hash==='#films'||location.hash==='#swim'||!location.hash)watch(0)
+if(location.hash==='#films'||location.hash==='#swim')watch(0)

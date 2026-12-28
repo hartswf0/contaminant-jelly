@@ -6,7 +6,7 @@ export function group(p,x=0,y=0,z=0){let o=new T.Group;p.add(o);o.position.set(x
 function mesh(p,g,m,x=0,y=0,z=0){let o=new T.Mesh(g,m);p.add(o);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;return o}
 const mat=(color,metalness=.1,roughness=.5,opt={})=>new T.MeshStandardMaterial({color,metalness,roughness,...opt})
 const black=mat(0x191d1c,.34,.42), body=mat(0x374542,.53,.37), rim=mat(0x99a09a,.88,.29),edge=mat(0xe7dfc7,.8,.27),brass=mat(0xc68538,.75,.33),tube=mat(0x98492d,.35,.54),steel=mat(0x454642,.77,.32),red=mat(0xc8401b,.21,.43), rubber=mat(0x232320,.05,.76),ivory=mat(0xd4c9ae,.2,.5)
-export function paint(w,h,draw){let c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t}
+export function paint(w,h,draw){let c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d',{willReadFrequently:true}),w,h);let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t}
 let seed=79111;function rnd(){seed=seed*16807%2147483647;return seed/2147483647}
 const wood=mat(0xffffff,.04,.5,{map:paint(1024,1024,(c,w,h)=>{c.fillStyle='#8d512b';c.fillRect(0,0,w,h);for(let i=0;i<1700;i++){c.strokeStyle=rnd()>.47?'#56291a2a':'#ffcd8b24';c.lineWidth=1+rnd()*3;let y=rnd()*h,f=rnd()*6;c.beginPath();for(let x=0;x<=w;x+=18)c.lineTo(x,y+Math.sin(x*.009+y*.02)*7+Math.sin(x*.034+f)*1.5+3*rnd());c.stroke()}})})
 export function studio(renderer,scene){

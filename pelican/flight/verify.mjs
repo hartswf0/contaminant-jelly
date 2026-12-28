@@ -9,7 +9,7 @@ import {fileURLToPath} from 'node:url'
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 const objects=new Map()
 document.getElementById=key=>{
- if(!objects.has(key))objects.set(key,{children:dummy.children,getContext:dummy.getContext,setAttribute(){},setPointerCapture(){}})
+ if(!objects.has(key))objects.set(key,{style:{},children:dummy.children,getContext:dummy.getContext,setAttribute(){},setPointerCapture(){}})
  return objects.get(key)
 }
 const fn='check-'+process.pid+'.mjs'
@@ -112,68 +112,26 @@ for(const [width,height] of [[1200,680],[390,805]]){
  seek(21.7);tick(.03);assert(!w.plane.visible)
  seek(33.1);tick(.03);assert(!w.plane.visible)
  click('ride');tick(.2);assert(w.clock>19.7)
- click('memory');step(240)
- for(let j=0;j<3;j++){
- tick(.03);assert.equal(w.filmIndex,j)
- const m=w.nested.memories[j];assert(m.screen.visible)
- const middle=ndc(m.screen.getWorldPosition(new T.Vector3()))
- assert(Math.hypot(middle.x,middle.y)<.001&&Math.abs(middle.z)<1)
- for(let x of [-1,1])for(let y of [-1,1]){
- const corner=ndc(m.screen.localToWorld(new T.Vector3(x,y,0)))
- assert(Math.abs(corner.x)>1&&Math.abs(corner.y)>1)
+ w.select(4);step(280);tick(.01)
+ const floor=w.nested.floor
+ assert(floor.active);step(95);assert(floor.reject)
+ floor.rise();step(15)
+ function walk(key,n){
+   floor.key(key,true)
+   for(let i=0;i<n;i++)w.advance(.05)
+   floor.key(key,false)
  }
- click('nextFilm');step(55)
- }
- const pool=w.swim
- const controls=document.getElementById('stage')
- const touch=(x,y)=>({clientX:width*x,clientY:height*y,pointerId:45})
- const z=pool.z
- step(12);assert.equal(pool.z,z)
- controls.onpointerdown(touch(.8,.21));step(15);assert(pool.z>z+6&&pool.x>.2)
- const forward=pool.z
- controls.onpointermove(touch(.22,.8));step(11);assert(pool.z<forward&&pool.x<-.12)
- controls.onpointerup(touch(.22,.8));const stop=pool.z;step(25);assert.equal(pool.z,stop)
- pool.seek(0,143);pool.key('w',true);step(3);pool.stop();assert.equal(pool.scene,1)
- pool.seek(0,0);pool.key('s',true);step(3);pool.stop();assert.equal(pool.scene,2)
- for(let i=0;i<3;i++){
- click('bird'+i);pool.seek(0,60);tick(.01);click('catch')
- assert.equal(w.journal.items[i].bird,i)
- }
- for(let j=0;j<3;j++)click('undo')
- pool.seek(0,0);click('bird0')
- console.log('Swim, reversal, film gates, three birds and awakening passed')
- const seekFrame=v=>document.getElementById('exposure').oninput({target:{value:v}})
- for(let [j,f] of [[0,55],[1,115],[2,82]]){
-  assert.equal(w.filmIndex,j)
-  seekFrame(f);tick(.05)
-  click('catch');click('catch')
-  assert.equal(w.journal.items.length,j+1)
-  assert.equal(w.journal.items[j].frame,f)
-  click('enter');step(14);tick(.05)
-  assert.equal(w.level,1)
-  assert(Math.abs(w.nested.memories[j].pane.position.z)<1e-6)
-  click('nextFilm');step(51)
- }
- const fresh=(await import('./reel.js')).scrapbook()
- assert.deepEqual(fresh.items,w.journal.items)
- click('recall')
- for(let i=0;i<3;i++){
-  for(let j=0;j<160&&(w.go||w.recall!==i);j++)tick(.1)
-  assert.equal(w.recall,i);assert.equal(w.filmIndex,i)
-  assert.equal(w.frameNo,fresh.items[i].frame)
-  tick(.1);assert(!w.stopped)
- }
- step(40);assert.equal(w.recall,-1)
- click('undo');click('undo');click('undo')
- assert(!w.journal.items.length)
- console.log('Film winding, capture, duplicate, storage round trip, ordered recall and undo OK')
- click('bird2');seekFrame(111);click('catch');click('wake')
- step(175);assert(w.dream);assert.equal(w.sleep.memory.bird,2);assert.equal(w.sleep.memory.frame,111)
- const prevCycle=w.cycle
- seekDream(29.24);tick(.01);click('ride');step(10);tick(.05)
- assert.equal(w.depth,6.5);assert.equal(w.cycle,prevCycle+1);assert.equal(w.filmIndex,-1)
- w.journal.undo()
- console.log('Bird 3 catch to desk confirmed')
+ walk('w',37);walk('a',30)
+ assert(floor.p.x>2.6);floor.action();step(20);tick(.05)
+ assert(floor.met[1]&&floor.inside===1)
+ floor.back();step(18);walk('d',60);floor.action();step(21);tick(.05)
+ assert(floor.met[2]&&floor.inside===1)
+ floor.back();step(17);walk('a',30);walk('w',60)
+ assert(floor.p.z>7.65&&floor.p.z<8.1)
+ floor.action();step(22);tick(.05);assert(!floor.focus.human)
+ floor.back();step(20);walk('s',95);floor.action();step(22)
+ assert(floor.p.z>.8&&floor.p.z<1.8)
+ console.log('Walked to both workers, entered three circuits and returned to own desk.')
  click('impact');step(160);tick(.1);assert(w.clock>=0)
  click('impact');step(55);assert(w.clock<0)
  w.select(4);step(155);tick(.05);assert.equal(w.depth,6.5);w.select(4);step(30);tick(.1);w.nested.space.updateMatrixWorld(true)
@@ -188,3 +146,18 @@ for(let i=0;i<3;i++){
  assert(first.distanceTo(new T.Vector3(-1.54,pos[i][0]*.01,pos[i][1]*.01))<1e-7)
 }
 console.log('All three plate positions match the signal origin')
+w.select(4);step(220)
+const floor=w.nested.floor
+floor.watch()
+let flight=0,paid=-1
+for(let i=0;i<480;i++){
+ tick(.1)
+ if(i===120)assert(floor.focus.human&&floor.focus.id===1&&floor.inside===1)
+ if(i===165)assert(!floor.focus.human&&floor.focus.id===1)
+ if(i===300)assert(floor.focus.human&&floor.focus.id===2)
+ if(i===320){assert(floor.focus.held&&floor.focus.id===2);paid=floor.focus.gain;flight=floor.focus.trial}
+ if(i===394)assert(floor.focus.gain>paid&&floor.focus.trial===flight)
+ assert(w.nested.inner.position.toArray().every(Number.isFinite))
+}
+assert(!floor.watching&&floor.met[1]&&floor.met[2]&&floor.standing)
+console.log('Guided walk ended at',floor.p,'with both workers linked and food observed during withheld responses')

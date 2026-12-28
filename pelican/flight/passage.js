@@ -1,4 +1,5 @@
-import {lantern} from './lantern.js'
+import {shift} from './shift.js'
+import {circuit} from './circuit.js'
 import * as T from 'three'
 import {V,pi,group,mesh,mat,paint,batch} from './model.js'
 import {neurons} from './neurons.js'
@@ -29,32 +30,28 @@ export function passage(cells){
  const path=new T.CatmullRomCurve3([[0,0,0],[0,0,-2.4],[-.72,.59,-6.9],[.68,.06,-11.4],[.29,-.92,-15.3],[-.7,-.11,-19.9],[.18,.39,-24],[0,0,-26.8],[0,0,-28]].map(v=>V(...v)))
  const brain=group(space),updateBrain=neurons(brain,path)
  const reels=films()
- const memories=[.21,.46,.705].map((u,i)=>{
- const d=1.5+u*4,p=path.getPointAt(u),f=path.getPointAt(u+.105).sub(p).normalize()
- const side=i===1?-1:1
- const aim=p.clone().addScaledVector(f,2.12).add(V(side*1.02,.18,0))
- const screen=group(brain);screen.position.copy(aim);screen.lookAt(p)
- const mat=new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,
- uniforms:{reel:{value:reels.textures[i]},fade:{value:1},aspect:{value:1}},
- vertexShader:`varying vec2 v; void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- fragmentShader:`varying vec2 v;uniform sampler2D reel;uniform float fade,aspect;
- void main(){
- vec2 p=(v-.5);float a=aspect*.75;
- p.x*=a;
- if(a>1.)p.x=p.x/(1.+abs(p.x)*2.*(1.-1./a));
- float e=length(p);vec3 rgb=texture2D(reel,p+.5).rgb;
- gl_FragColor=vec4(rgb*(1.-.31*smoothstep(.46,.71,e)),fade);
- #include <colorspace_fragment>
- }`})
- const pane=mesh(screen,new T.PlaneGeometry(2,2),mat)
- pane.renderOrder=60-4*i
- const lanterns=lantern(screen,reels,i)
- return {screen,d,aim,pane,lanterns,i,axis:p.clone().addScaledVector(f,2.12)}
- })
+ const net=circuit(brain,path,reels),memories=net.memories
  const module=group(space),scale=2.5
  module.scale.setScalar(scale)
  module.position.set(0,-1.48*scale,-28-1.6*scale)
- const desk=office(module)
+ const desk=office(module),floor=shift(module,desk)
+ const neuronCam=new T.PerspectiveCamera(68,1,.015,140)
+ floor.choose=(x,y)=>net.choose(x,y,neuronCam)
+ const recall=new T.WebGLRenderTarget(384,384)
+ recall.texture.colorSpace=T.SRGBColorSpace
+ let observed=-1
+ const capture=new T.PerspectiveCamera(60,1,.019,35)
+ const windowScene=new T.Scene,planeCam=new T.OrthographicCamera(-1,1,1,-1,0,1)
+ const apertureMat=new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,
+ uniforms:{world:{value:null},aspect:{value:1},radius:{value:0}},
+ vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
+ fragmentShader:`varying vec2 v;uniform float aspect,radius;uniform sampler2D world;
+ void main(){float r=length((v-.5)*vec2(aspect,1.));vec3 c=texture2D(world,v).rgb;
+ float a=1.-smoothstep(radius-.048,radius,r);gl_FragColor=vec4(c+vec3(.74,.31,.07)*a*(1.-a),a);
+ #include <colorspace_fragment>
+ }`})
+ mesh(windowScene,new T.PlaneGeometry(2,2),apertureMat)
+
  const socket=group(space,0,0,-28)
  const wall=new T.Shape()
  wall.moveTo(-65,-65);wall.lineTo(65,-65);wall.lineTo(65,65);wall.lineTo(-65,65);wall.lineTo(-65,-65)
@@ -124,32 +121,7 @@ export function passage(cells){
  fov=blend(fov,57+portrait*18,S(a));fov=blend(fov,41+portrait*10,b)
  }
  const turn=S((d-1.5)/.45)
- for(let {aim,d:at,screen,pane,lanterns,i,axis} of memories){
- screen.position.copy(aim).lerp(axis,portrait*(age<0?.48:.77))
- let f=age>=0?0:S(1-Math.abs(at-d)/.425)
- const fade=S((d-at+.58)/.26)*S((at+.53-d)/.26)
- screen.visible=fade>0
- const fit=eye.distanceTo(screen.position)*Math.tan((68+portrait*13)*pi/360)
- const h=(.65+f*f*(fit*1.015-.65))
- const wide=blend(1.33,aspect,f)
- screen.scale.set(h*wide,h,1)
- const uniforms=screen.children[0].material.uniforms
- if(screen.visible&&age<0){
- const source=swim?swim.scene:i
- uniforms.reel.value=reels.textures[source]
- const state=lanterns.update(f,fade,t,swim?swim.time:pos,into,flash,wide,bay,swim)
- pane.position.z=state.z
- uniforms.fade.value=state.opacity
- pane.visible=state.opacity>.001
- reels.update(swim?swim.time:pos,source,bay)
- }
- uniforms.aspect.value=wide
- screen.lookAt(eye)
- if(f>0){
- look.lerp(screen.position,f)
-
- }
- }
+ for(const m of memories)if(age<0)look.lerp(m.aim,.88*S(1-Math.abs(m.d-d)/.49))
  inner.aspect=aspect;inner.position.copy(eye);inner.lookAt(look)
  if(swim){
  const w=1-into
@@ -166,24 +138,19 @@ export function passage(cells){
  for(const h of gates){h.gate.visible=h===g&&d>.1&&d<1.5;h.glow.visible=h===g&&d>.3&&d<1.5}
  if(!d)return false
  guide(d,aspect,yaw,pitch,zoom,age,t,t-filmStart,into,flash,bay,swim)
- if(age>=0)for(let {screen,d:at,lanterns,pane,i,aim} of memories){
- const chosen=caught.slice().reverse().find(v=>v.i===i)
- const a=S(1-Math.abs(d-at)/.73)
- screen.visible=!!chosen&&a>0
- if(!screen.visible)continue
- screen.lookAt(inner.position);screen.scale.setScalar(.37+.33*a)
- lanterns.update(0,a,t,chosen.frame/18,0,.3,1,chosen.bird)
- reels.update(chosen.frame/18,i,chosen.bird)
- pane.visible=false
- }
  const p=sat((age-2.97)/6.43)
  brain.visible=d<5.51
+ const inOffice=d>=5.96
+ socket.visible=!inOffice
+ space.fog.density=inOffice?.016:.066
  module.visible=true
+ floor.camera(inner,t,inOffice)
+ if(brain.visible)net.update(floor.birds[bay],t,false,inner)
  updateBrain(t,age<2.97||age>9.65?-1:1-p)
  if(module.visible)desk.press(t,age)
  const c=sat(age/.82),b=sat((age-.82)/2.15)
  const wait=d>6.19&&age<0
- mouseStar.visible=wait
+ mouseStar.visible=wait&&!floor.reject
  if(wait){mouseStar.position.copy(desk.pad);mouseStar.position.y+=.009+.004*Math.sin(t*4);mouseStar.scale.setScalar(.045+.017*Math.sin(t*4))}
  wire.visible=age>=0&&age<1.65
  wire.geometry.setDrawRange(0,Math.floor(c*60)*48)
@@ -206,7 +173,34 @@ export function passage(cells){
  inner.quaternion.copy(q.slerp(inner.quaternion,.31*S(age/.43)*(1-S((age-8.5)/.8))))
  inner.updateMatrixWorld(true)
  }
- if(d>=1.5){r.render(space,inner);return true}
+ if(d>=1.5){
+ const m=floor.inside
+ if(!m)observed=-1
+ if(m>0&&observed!==floor.focus.id){
+   observed=floor.focus.id
+   const x=observed===1?3.25:-3.25
+   capture.position.copy(local(observed?V(x,1.268,5.64):V(.008,1.24,.95)))
+   capture.lookAt(local(observed?V(x-.11,.93,6.08):V(.16,.932,.069)))
+   r.setRenderTarget(recall);r.render(space,capture);r.setRenderTarget(null)
+ }
+ if(m<1)r.render(space,inner)
+ if(m>.35){
+   module.visible=socket.visible=false;brain.visible=true;space.fog.density=.061
+   ribbon.visible=mouseStar.visible=false
+   net.fly(neuronCam,aspect,floor.u,floor.angle,floor.focus)
+   net.update(floor.focus,t,true,neuronCam,recall.texture)
+   const fade=floor.crossing
+   if(fade>.001)space.fog.density=.061+fade*2.3
+   if(m===1)r.render(space,neuronCam)
+   else{
+     const {width,height}=r.domElement||{width:640,height:480}
+     target.setSize(width,height);r.setRenderTarget(target);r.render(space,neuronCam);r.setRenderTarget(null)
+     apertureMat.uniforms.world.value=target.texture;apertureMat.uniforms.aspect.value=aspect
+     apertureMat.uniforms.radius.value=S((m-.35)/.65)*(.06+.5*Math.hypot(aspect,1))
+     const auto=r.autoClear;r.autoClear=false;r.render(windowScene,planeCam);r.autoClear=auto
+   }
+ }
+ return true}
  const progress=S(d/.9)
  const center=g.gate.getWorldPosition(V()),dir=V(0,0,1).applyQuaternion(g.gate.getWorldQuaternion(new T.Quaternion()))
  const v=eye.clone().sub(point).normalize().lerp(dir,progress).normalize()
@@ -228,5 +222,5 @@ export function passage(cells){
  }
  return false
  }
- return {reels,memories,star,draw,desk,inner,gates,space,mousePoint:local(desk.pad),world,path}
+ return {floor,reels,memories,star,draw,desk,inner,gates,space,mousePoint:local(desk.pad),world,path}
 }

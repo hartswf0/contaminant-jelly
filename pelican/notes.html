@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Who trained the operator? · Pelican</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0c211e;color:#f8f2dd;font:18px/1.61 Georgia,serif}
+main{width:min(89%,660px);margin:auto;padding:1em 0 4em}
+nav,small,button,figcaption,footer{font:13px/1.5 system-ui,sans-serif}
+nav{display:flex;justify-content:space-between;align-items:center}
+small,footer{color:#a9cdbe;letter-spacing:.13em;text-transform:uppercase;font-size:11px}
+a{color:#ffd084;text-underline-offset:.21em;text-decoration-thickness:1px}
+nav a,footer a{padding:12px 0;display:inline-block}
+h1,h2{font-weight:400;line-height:1.05;letter-spacing:-.04em;margin:.28em 0 .55em;text-wrap:balance}
+h1{font-size:clamp(48px,11vw,86px);margin-top:1em}
+h2{font-size:clamp(31px,6vw,44px)}
+header p{font-size:1.28em;line-height:1.4;color:#cfe7dc}
+section,footer{margin-top:2.6em;padding-top:1.4em;border-top:1px solid #43635b}
+figure{background:#142f29;margin:1.4em 0;padding:14px 12px}
+svg{display:block;width:100%;max-width:500px;margin:auto;font:13px system-ui;fill:#f8f2dd}
+figcaption{color:#cfe7dc;padding:12px 5px 2px}
+button{border:1px solid #ffd084;color:#ffd084;background:transparent;border-radius:40px;min-height:44px;padding:8px 18px;cursor:pointer;margin:8px 0}
+button[aria-pressed=true]{color:#10251e;background:#ffd084}
+strong{font-weight:normal;color:#ffd084}
+</style>
+</head>
+<body>
+<main>
+<nav><a href="./index.html">← Return to Pelican</a><small>Research notes</small></nav>
+<header>
+<h1>Who trained<br>the operator?</h1>
+<p>A pigeon turns and grain appears. A worker clicks and a light goes out. What happens if they both hold still?</p>
+</header>
+<section>
+<small>01 &nbsp; / &nbsp; The clock</small>
+<h2>Take away the next peck.</h2>
+<p>Four feeders hear the same twelve pecks. White strokes mark responses. Amber dots mark grain. Interrupt the bird for six seconds and watch which feeder keeps paying.</p>
+<figure>
+<svg viewBox="0 0 328 186" role="img" aria-label="Four reinforcement schedules compared over twelve seconds. Only fixed time delivers grain during silence.">
+<g stroke="#53796d" stroke-width="1"><path d="M85 20H317 M85 54H317 M85 86H317 M85 118H317 M85 150H317"/><path stroke-dasharray="2 4" d="M85 12V160 M142 12V160 M199 12V160 M256 12V160 M313 12V160"/></g>
+<text x="1" y="24">Pecks</text><text x="1" y="58">Fixed ratio</text><text x="1" y="90">Var. ratio</text><text x="1" y="122">Fixed int.</text><text x="1" y="154">Fixed time</text>
+<g text-anchor="middle" fill="#aed1c3"><text x="85" y="179">0</text><text x="142" y="179">3</text><text x="199" y="179">6</text><text x="256" y="179">9</text><text x="313" y="179">12 s</text></g>
+<g id="marks"></g>
+</svg>
+<figcaption>
+<button id="quiet" aria-pressed="false">Skip pecks 4–9</button><br>
+<span id="counts" aria-live="polite"></span><br>
+Illustrative event log. The response times are invented and held constant across feeders.
+</figcaption>
+</figure>
+<script>
+const quiet=document.querySelector('#quiet');
+function plot(skip){
+const rows=[[],[],[],[],[3,6,9,12]];
+let next=3;
+for(let t=1;t<=12;t++){
+ if(skip&&t>=4&&t<=9)continue;
+ const n=rows[0].push(t);
+ if(n%3===0)rows[1].push(t);
+ if([1,6,8,12].includes(n))rows[2].push(t);
+ if(t>=next){rows[3].push(t);next=t+3}
+}
+document.querySelector('#marks').innerHTML=(skip?'<rect x="151.5" y="3" width="114" height="157" fill="#fff" opacity=".075"/>':'')+rows.map((row,i)=>row.map(t=>i?'<circle fill="#ffd084" cx="'+(85+19*t)+'" cy="'+(22+i*32)+'" r="5"/>':'<path stroke="#fff" stroke-width="2" d="M'+(85+19*t)+' 13v14"/>').join('')).join('');
+document.querySelector('#counts').textContent=skip?'During the pause, only the clock delivers grain, at 6 and 9 seconds.':'All four deliver four times. Their timing gives them away.';
+quiet.textContent=skip?'Restore all pecks':'Skip pecks 4–9';
+quiet.setAttribute('aria-pressed',String(skip));
+}
+quiet.onclick=()=>plot(quiet.getAttribute('aria-pressed')==='false');
+plot(false);
+</script>
+<p><strong>Fixed ratio</strong> pays every third peck. <strong>Variable ratio</strong> also averages three here, in blocks of 1, 5, 2 and 4. <strong>Fixed interval</strong> pays on the first peck at least three seconds after the last delivery. <strong>Fixed time</strong> pays every three seconds regardless.</p>
+<p>Real birds change the input. <a href="https://pubmed.ncbi.nlm.nih.gov/16812500/">Crossman, Bonem and Phelps</a> found similar overall rates across ratio types in their experiment. Fixed ratios stood out in the longer pause after food. Counting clicks per minute would hide that distinction.</p>
+</section>
+<section>
+<small>02 &nbsp; / &nbsp; Superstition</small>
+<h2>Why turn in a circle?</h2>
+<p>In <a href="https://psychclassics.yorku.ca/Skinner/Pigeon/">Skinner’s 1948 experiment</a>, food appeared independently of behavior. One pigeon turned counterclockwise. Skinner proposed that an accidental coincidence could strengthen the movement that came just before food.</p>
+<p><a href="https://bpb-us-w2.wpmucdn.com/about.illinoisstate.edu/dist/6/45/files/2019/10/Staddon_Simmelhag_1971.pdf">Staddon and Simmelhag (1971)</a> observed a structure within the wait. Interim activities followed feeding. A different, terminal response occupied the moments before food. The feeding cycle itself could organize which movements appeared.</p>
+<p>To tell the accounts apart, shift the interval and record each movement’s timing across birds. Does an individual flourish persist after a chance pairing, or do similar actions cluster near the new feeding time? A repeating gesture alone tells us little about belief.</p>
+</section>
+<section>
+<small>03 &nbsp; / &nbsp; Consequences</small>
+<h2>When the light goes out</h2>
+<p>If clicking silences an irritating bell and that consequence makes clicking more frequent, the silence is <strong>negative reinforcement</strong>. If a click costs a point and that cost reduces future clicks, the loss is <strong>punishment</strong>. A red flash alone establishes neither.</p>
+<p>Measure the particular action. <a href="https://pubmed.ncbi.nlm.nih.gov/16812001/">Schwartz (1977)</a> found that longer and shorter pigeon pecks differed in how readily a consequence suppressed them.</p>
+<p>In <strong>extinction</strong>, the old response stops earning its usual reward. A decline can coexist with a memory. Try the same cue back in the original room. A response that returns with the setting is called renewal.</p>
+</section>
+<section>
+<small>04 &nbsp; / &nbsp; Memory</small>
+<h2>What stays after the pulse?</h2>
+<p>Imagine a network learning the value of a cue. An <a href="https://web.stanford.edu/class/psych209/Readings/SuttonBartoRL.pdf#page=269">eligibility trace</a> temporarily marks connections that were active. A later prediction error can change those weights in proportion to the marks still present.</p>
+<figure>
+<svg viewBox="0 0 328 147" role="img" aria-label="A brief cue leaves a fading eligibility trace. A later unexpected reward can cause a lasting increase in weight.">
+<text x="1" y="43">Trace</text><text x="1" y="85">Error</text><text x="1" y="127">Weight</text>
+<g stroke="#53796d" fill="none"><path d="M68 50H324M68 91H324M68 133H324"/><path d="M96 20V140M204 20V140" stroke-dasharray="3 4"/></g>
+<g stroke="#ffd084" stroke-width="2.5" fill="none"><path d="M68 50H96V21Q150 44 204 46T324 49"/><path d="M68 91H200L204 64L208 91H324"/><path d="M68 133H204V112H324"/></g>
+<text x="83" y="13">Cue</text><text x="180" y="13">Grain</text>
+</svg>
+<figcaption>One possible learning rule for an unexpected reward. The three traces use different units. These curves are illustrative.</figcaption>
+</figure>
+<p>At the end of a trial, a reward of 1 against an expectation of 0.8 leaves an error of +0.2. An omission yields −0.8. The same grain can teach less as it becomes predictable.</p>
+<p><a href="https://pubmed.ncbi.nlm.nih.gov/32846162/">Packheiser and colleagues (2021)</a> recorded pigeon neurons during extinction. A population peak shifted from the missing reward toward the cue over trials. Individual cells differed. Some tracked the size of the error regardless of its sign.</p>
+<p>What could a connection actually retain? <a href="https://pubmed.ncbi.nlm.nih.gov/25258080/">Yagishita and colleagues</a> found a narrow window in which dopamine promoted enlargement of dendritic spines in mouse tissue. In a separate <a href="https://pubmed.ncbi.nlm.nih.gov/22441246/">mouse study by Liu and colleagues</a>, reactivating a group of hippocampal cells tagged during learning elicited freezing in another setting. That ensemble provides evidence for a physical memory trace, an <em>engram</em>. Neither experiment reveals the images a pigeon recalls. A scene shimmering across branches is an artistic guess.</p>
+</section>
+<section>
+<small>05 &nbsp; / &nbsp; The office</small>
+<h2>Who chose the goal?</h2>
+<figure>
+<svg viewBox="0 0 328 155" role="img" aria-label="Incoming work raises the queue. A worker sees the queue and clicks to reduce it. Walking away breaks this particular feedback loop.">
+<defs><marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path fill="#ffd084" d="M0 0L8 4L0 8Z"/></marker></defs>
+<g fill="none" stroke="#ffd084" stroke-width="1.8" marker-end="url(#arr)"><path d="M82 32H139"/><path d="M191 32H246"/><path d="M274 48V84"/><path d="M248 96H167V49"/><path d="M300 46Q341 119 256 137" stroke-dasharray="3 4"/></g>
+<text x="3" y="36">New work</text><text x="145" y="36">Queue</text><text x="254" y="36">Notice</text><text x="259" y="101">Click</text><text x="184" y="87" fill="#ffd084">−1</text><text x="101" y="23" fill="#ffd084">+1</text><text x="138" y="143">Leave the desk</text>
+</svg>
+<figcaption>A fictional office with one job per click. Observe the queue while the worker is away.</figcaption>
+</figure>
+<p>In <a href="https://ashby.info/Ashby-Introduction-to-Cybernetics.pdf#page=120">Ashby’s account of feedback</a>, a disturbance can reach a regulated quantity before a correction occurs. The desk makes that delay visible. More work arrives, the queue grows, a worker sees it and acts. The backlog can shrink even if the worker has learned nothing new.</p>
+<p><a href="https://iiif.library.cmu.edu/file/Newell_box00042_fld03533_doc0001/Newell_box00042_fld03533_doc0001.pdf#page=8">Card, Moran and Newell’s Model Human Processor</a> separates perception, cognition and motor action, with memory connecting them. It asks where the time goes between seeing the signal and moving a finger.</p>
+<p><strong>GOMS</strong> asks how a practiced task is organized. The <em>goal</em> is to clear a job. Pointing and pressing are <em>operators</em>. Using a mouse or a keyboard offers two <em>methods</em>. A <em>selection rule</em> might favor the keyboard when both hands are already there.</p>
+<p>Walk away to find the other workers and the goal changes. A model built to predict how quickly you clear the queue has no way to tell us why you decided to leave.</p>
+</section>
+<section>
+<small>06 &nbsp; / &nbsp; In this world</small>
+<h2>What changes after a click?</h2>
+<p>Each of the six simulated operators has nine weights. The input is time since delivery in three bins, under two seconds, two to four, and four or more. Each bin connects to three actions. For a pigeon those are peck, turn and wait. For a worker they are click, wait and leave. A softmax of 3.7 times the current row gives the three displayed probabilities. Their initial preference for working is a design choice.</p>
+<p>Each response marks a connection with a trace of 1. A mark decays exponentially with a time constant of 0.83 model seconds. The prediction error is the outcome (+1, 0, or −1) minus the selected weight. Every weight changes by 0.27 times this error times its remaining trace, bounded between −1 and +1. Δ reports the selected weight’s change. The broken ring around a response shows its probability. Its brightness shows recent use.</p>
+<p>The free feeder delivers every six seconds, regardless of action. It assigns credit by the largest remaining trace. A response may gain strength even though the clock caused the food. This implements one account of accidental reinforcement. It cannot decide between that account and behavior organized by feeding time. The clocks and constants were chosen for legibility. No biological parameters were estimated.</p>
+<p><strong>Try the counterfactual.</strong> In Amber’s circuit choose Withhold. Watch the trial number stay fixed as grain arrives. Switch to After 6 s. Wait past six and deliver one peck. Next try Lose 1 and compare the response probability after several pecks. Compare with Extinction, where the same action produces zero. A change in time bin can also change the displayed probability. Compare the same bin across runs.</p>
+<p>The queue receives a job every 0.45 simulated seconds. A refusal redirects new work to occupied desks. A higher learned click probability shortens the interval between jobs. Standing up ends your obligation to the queue. Entering a colleague’s mind lets them stop too. With all three hands still, unprocessed work accumulates. These are authored social rules. Inside a mind, practice responses change learning without clearing real jobs. The model describes fictional operators and makes no inference about the visitor’s brain.</p>
+</section>
+<footer><a href="./index.html">← Return to Pelican</a></footer>
+</main>
+</body>
+</html>

@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>Pelican • Memory Swim</title><style>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>Pelican · The Night Shift</title><style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;background:#193443;color:white;font:500 14px system-ui;overflow:hidden;user-select:none;touch-action:none}canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;outline:none}canvas:active{cursor:grabbing}
 header,footer,nav,aside,#loading{position:fixed;display:flex;align-items:center;gap:6px}
 header{top:max(18px,env(safe-area-inset-top));left:3vw;right:3vw;justify-content:space-between;pointer-events:none}
@@ -100,6 +100,39 @@ body:has(#rail[data-blink=true]) :is(header,aside,footer):not(:hover):not(:focus
 body:has(#rail[data-blink=true]) :is(header,aside,footer){transition:opacity .35s}
 @media(min-width:886px) and (max-width:965px){#flock{left:95px}}
 @media(max-width:360px){#flock{left:47%}#flock button{min-width:37px}header button{min-width:37px}}
+
+#shift,#shift section,#shift nav,#shift #thumb{display:none}
+#shift{position:fixed;inset:0;pointer-events:none;font-size:14px;z-index:2}
+#stage[data-floor]:not([data-floor=off])~#shift{display:block}
+#stage[data-floor]:not([data-floor=off])~:is(footer,aside),#stage[data-floor]:not([data-floor=off])~header :is(.brand,#slow,#pause,#caption){display:none!important}
+#stage[data-floor]:not([data-floor=off])~header{justify-content:flex-end;z-index:3}
+#stage[data-floor=mind]~header,#stage[data-floor=moving]~header{display:none}
+#stage[data-floor=seat]~#shift .seat,#stage[data-floor=walk]~#shift .walk,#stage[data-floor=mind]~#shift .mind{display:flex}
+#shift nav,#shift section{position:absolute;align-items:center;justify-content:center;gap:5px}
+#shift nav{bottom:max(env(safe-area-inset-bottom),21px);left:50%;transform:translateX(-50%);border-radius:32px;background:#0b141de8;padding:4px;border:1px solid #ffffff47}
+#shift button{padding:0 clamp(10px,3.6vw,21px)}
+#shift .gold{background:#ffcd72;color:#191812}
+#shift #outside{left:3vw;top:max(env(safe-area-inset-top),18px);background:#0b141de8}
+#shift #thumb{left:26px;bottom:max(35px,env(safe-area-inset-bottom));width:94px;height:94px;border:1px solid #fffd;background:#1116;border-radius:100%}
+#stick{width:37px;height:37px;border-radius:100%;background:#fff9;box-shadow:0 3px 15px #0005}
+#shift #worker{right:5vw;left:auto;transform:none;bottom:52px}
+#worker:has([hidden]){visibility:hidden}
+#shift #say{position:absolute;bottom:calc(max(24px,env(safe-area-inset-bottom)) + 116px);text-align:center;width:100%;text-shadow:0 1px 6px black,0 1px 4px black;color:white;font-size:15px;font-weight:680}
+#shift #synapse{top:max(12px,env(safe-area-inset-top));bottom:auto}
+#shift #ledger{bottom:calc(max(21px,env(safe-area-inset-bottom)) + 65px);width:100%;flex-direction:column;font:600 13px monospace;letter-spacing:.03em;white-space:pre;text-shadow:0 1px 4px black}
+#history{position:static;width:210px;height:15px;pointer-events:none}
+#shift #how{top:calc(max(12px,env(safe-area-inset-top)) + 63px);width:100%;font-size:12px;text-shadow:0 0 6px #000}
+#stage[data-floor]~aside #memory{display:none}
+@media(max-width:400px){#shift button{padding:0 10px}#shift{font-size:13px}}
+@media(max-height:480px){#shift #ledger{bottom:12px;left:13px;width:auto;align-items:start;font-size:10px}#history{width:109px}#shift #how{display:none!important}#shift .mind button{height:37px}}
+
+#takeOver{display:none}
+#stage[data-watch=yes]~header,#stage[data-watch=yes]~#shift :is(nav,#outside,#thumb,#how){display:none!important}
+#stage[data-watch=yes]~#shift #takeOver{display:flex;position:absolute;top:max(14px,env(safe-area-inset-top));right:12px;background:#08141ccc}
+#stage[data-watch=yes]~#shift #ledger{bottom:35px}
+#ledger span,#how{filter:drop-shadow(0 1px 3px #000)}
+#shift #ledger span{background:#041019aa;padding:3px 9px;border-radius:6px}
+#shift #how{pointer-events:none}
 </style></head>
 <body>
 <canvas id="stage" tabindex="0" aria-label="Drag to fly around Pelican. Pinch to move closer. Select a bird, wing, or ship."></canvas>
@@ -115,17 +148,26 @@ body:has(#rail[data-blink=true]) :is(header,aside,footer){transition:opacity .35
 <div id="swimtip">Hold to swim · Drag down to reverse</div>
 <div id="tape"><span id="clockText">00.00</span><div id="railFilm"><div id="trace"></div><i></i><b></b></div></div>
 <button id="edit">My film</button><button hidden id="motor" aria-label="Pause film">Ⅱ</button><input type="range" hidden id="exposure" min="0" max="143" value="0" step="1" aria-label="Film frame"><button id="catch">Catch</button><button hidden id="recall">Recall</button><button id="undo" aria-label="Remove last catch" title="Remove last catch">↶</button></div>
-<dialog id="about"><button onclick="this.parentElement.close()" aria-label="Close">✕</button><h2>Memory Swim</h2>
-<p>Hold on the image to swim. Aim higher for speed, left or right to steer. Drag down to reverse. Release to freeze the film. Use W, A, S, D or arrow keys on a keyboard. Tap an eye to switch pigeons. Each pigeon remembers all three scenes.</p>
-<p>Catch keeps the moment where you stopped. My film lets you rearrange shots, change their duration, play the reel and save a silent movie. Use ↶ to undo the last catch. Your selection stays in this browser when storage is available.</p>
-<p>Wake follows the last shot in My film through the flash and into the office. Click the amber mouse to repeat the shift. Impact follows the ship instead.</p><p>Drag to orbit. Pinch or scroll to move closer. Tap a bird to ride beside its beak. Tap Birds twice to go inside. Ride through the pupil. Click the amber mouse button to follow the signal back. Use W and S to fly along the neural path.</p>
-<p>Swim puts you behind the beak in three animated memories. Impact slows the instant of contact and follows the flash into the cargo hold. The fuze and molecular wave are artistic metaphors for a fictional event. Drag the strip to rewind or tap Resume. A single bright flash accompanies the blast.</p>
-<p>A peck jarred the glass against four valves. Unequal air pressure moved a diaphragm, signaling a powered servo. Amber marks the path through this cutaway.</p>
-<p>Skinner’s team demonstrated the apparatus on a simulator. The flight and exposed wing hardware are illustrative. The neural passage and office are imaginary. The click triggers a choreographed return.</p>
+<dialog id="about"><button onclick="this.parentElement.close()" aria-label="Close">✕</button><h2>The Night Shift</h2>
+<p>Click to send the signal. Leave the mouse alone for nine seconds, or get up. Walk with the left thumb and look with the right. On a keyboard use WASD, drag to look, and E to interact.</p>
+<p>Meet Hana and Jules. Enter the ring on the far wall or a worker’s mind. Drag up or down to travel through the loop. Drag sideways to orbit a cell. Tap a response to try it. Tap empty space to follow the next connection. Switch between a worker and their pigeon.</p>
+<p>Tap the schedule to change it. Withhold stops automatic responses. Try it on Free, then After. The clock keeps running. Try a single response with Click or Peck. A gold mark is a delivery, a red mark a cost. Δ shows the change in one learned weight.</p>
+<a href="./?walk#watch">Watch the continuous walk</a><br><a href="notes.html" target="_blank" rel="noopener">Research and interactive experiment ↗</a>
+<p>The office and flight are fiction. The neural model is a teaching analogy. The impact sequence contains a flash. Ride follows the camera through the eye to the desk. A click follows the return signal.</p>
 <a href="https://www.bfskinner.org/project-pigeon/" target="_blank" rel="noopener">Project Pigeon · Archival film ↗</a>
 <a href="https://www.youtube.com/watch?v=-GdmfDuzQvM" target="_blank" rel="noopener">BBC · Julie Vargas interview ↗</a>
 <a href="https://www.bfskinner.org/shaping-a-turn/" target="_blank" rel="noopener">Skinner · Shaping a Turn ↗</a>
 <a href="https://www.bfskinner.org/problem-solving-in-the-pigeon/" target="_blank" rel="noopener">Problem Solving in the Pigeon ↗</a>
 <a href="https://www.bfskinner.org/newtestsite/wp-content/uploads/2014/02/Pigeons-in-a-Pelican-pt1.pdf" target="_blank" rel="noopener">Skinner’s account ↗</a></dialog>
-<div id="loading">Opening the airframe…</div>
+<div id="shift"><button id="takeOver">Take over</button>
+<section id="outside" class="seat" style="border-radius:50px"><button>World</button></section>
+<div id="say" role="status"></div>
+<nav class="seat"><button id="study">My mind</button><button id="stand" class="gold">Get up ↑</button><button id="visit">Click</button></nav>
+<section id="thumb" class="walk"><div id="stick"></div></section>
+<nav class="walk" id="worker"><button id="meet" class="gold">Sit down</button></nav>
+<nav class="mind" id="synapse"><button id="exitMind">← Back</button><button id="pair">You → Silver</button><button id="pace">1×</button></nav>
+<section class="mind" id="how">Drag ↑ to follow the signal</section>
+<section class="mind" id="ledger"><span id="trials"></span><canvas id="history" width="420" height="30"></canvas><span id="result"></span></section>
+<nav class="mind"><button id="rule">Every 3</button><button id="withhold">Withhold</button><button id="probe" class="gold">Peck</button></nav>
+</div><div id="loading">Opening the office…</div>
 <script>/*APP*/</script></body></html>
