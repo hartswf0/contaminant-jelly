@@ -674,5 +674,6 @@ if(!lab){
  else if(location.hash==='#desk'){route=3;depth=6.5;goal=4;labels()}
  else if(location.hash==='#impact')startEnding()
  else if(location.hash!=='#world'){route=3;depth=6.5;goal=4;labels()}
+ if(location.hash==='#pulse')floor.startMind()
  let last=0,previous='';function anim(now){let dt=Math.min((now-last)/1000,.09);last=now
  if(!editing&&!$('about').open){advance(dt);let id=pause?[clock,route,depth,bay,yaw,pitch,zoom,...pan.toArray(),innerWidth,innerHeight].join():'';if(!pause||id!==previous)update(t+(pause?0:slow?.25:1)*dt,route);previous=id}requestAnimationFrame(anim)}requestAnimationFrame(anim)}

@@ -16,6 +16,7 @@ export function shift(module,desk){
  const p={x:0,z:1.19,yaw:0,tilt:-.1}
  let active=false,standing=false,lift=0,stride=0,idle=0,reject=false,who=0,inside=0,open=false,person=true,
    u=0,angle=0,rate=1,dx=0,dz=0,clock=0,rest=0,signal='',life=0,site=0,cross=0
+ let glide=0,turn=0,coast=0,dragY=0,dragX=0,trialPanel=false,panelLift=0
  const names=['You','Hana','Jules'],pigeons=['Silver','Slate','Amber']
  const subject=()=>person?clerks[who]:birds[who]
  const linked=()=>met[1]&&met[2]
@@ -54,10 +55,15 @@ export function shift(module,desk){
    if(id===1||id===2){
      if(!met[id]){met[id]=true;clerks[id].act(1);post()}
    }
-   site=id;who=id===3?0:id;person=id!==3;clear();target=null;open=true;rate=1;angle=0;u=0;life=0
+   site=id;cross=0;who=id===3?0:id;person=id!==3;clear();target=null;open=true;rate=1;angle=turn=glide=u=dragY=dragX=0;life=0;coast=0;panel(false)
    keys.clear();dx=dz=0
  }
+ function panel(v){
+   trialPanel=v;$('stage').setAttribute('data-panel',v?'yes':'no')
+   $('adjust').setAttribute('aria-expanded',String(v))
+ }
  function back(){
+   panel(false)
    clear();open=false
    note(linked()?'Three hands still. The feeder keeps time.':site===1?'Hana stops. Jules is across the aisle.':site===2?'Jules stops. Hana is across the aisle.':'',5)
  }
@@ -65,7 +71,7 @@ export function shift(module,desk){
    if(open){target=(Math.round(u)+1)%4;return}
    if(!standing)rise();else if(lift===1)enter(nearby())
  }
- function clear(){contacts.clear();dx=dz=0;keys.clear();$('stick').style.transform='none'}
+ function clear(){dragX=dragY=0;contacts.clear();dx=dz=0;keys.clear();$('stick').style.transform='none'}
  function click(){
    if(standing||open||lift||inside||!active)return
    clerks[0].act(0);birds[0].act(0);if(backlog[0])backlog[0]--;reject=false;met.fill(false);idle=0
@@ -79,7 +85,7 @@ export function shift(module,desk){
  }
  function tick(dt,on){
    if(active!==on){active=on;clear();if(!active)idle=0}
-   life-=dt;clock+=dt
+   life-=dt;clock+=dt;panelLift+=(Number(trialPanel)-panelLift)*(1-Math.exp(-dt*7))
    if(active&&cinema>=0)perform(dt)
    // Keep the six histories separate. Interventions only affect the inspected unit.
    for(let a of [...birds,...clerks]){
@@ -119,12 +125,22 @@ export function shift(module,desk){
    const k=(x,y)=>Number(keys.has(x))-Number(keys.has(y))
    let f=k('w','s')+k('arrowup','arrowdown')+dz,r=k('d','a')+dx
    if(open){
-     if(f)target=null
+     if(f){target=null;coast=1.6}
+     coast=Math.max(0,coast-dt)
+     if(cinema<0&&inside>.72){
+       const ease=1-Math.exp(-dt*7)
+       const ideal=f?f*.33:target===null&&!contacts.size&&coast===0&&!trialPanel?.235:0
+       glide+=(ideal-glide)*ease;turn+=((r+k('arrowright','arrowleft'))*.93-turn)*ease
+       u=(u+4+glide*dt+dragY*ease)%4
+       angle+=turn*dt+dragX*ease
+       dragY*=1-ease;dragX*=1-ease
+     }
      if(target!==null){
        let diff=(target+4-u)%4
-       if(diff<dt*1.35){u=target;target=null}else u=(u+dt*1.35)%4
+       if(diff<.009||diff>3.7){u=target;target=null;coast=1.7}
+       else u=(u+Math.min(.77*dt,diff*(1-Math.exp(-dt*4))))%4
      }
-     u=(u+4+dt*f*.62)%4;angle+=dt*(r+k('arrowright','arrowleft'))*1.48
+
    }else if(!inside){
      lift=cl(lift+dt*(standing?.76:-.88))
      if(lift===1){
@@ -166,8 +182,8 @@ export function shift(module,desk){
      stride+=dt*9*(1-slide(7.4,8.2))
    }
    if(at(9.4))enter(1)
-   if(cinema>=11.6&&cinema<20)u=3.999*slide(11.6,19.8)
-   if(at(14.7))change()
+   if(cinema>=11.24&&cinema<20)u=3.999*slide(11.24,19.86)
+   if(at(12.96))change()
    if(at(19.9))back()
    if(cinema>=21.5&&cinema<28.9){
      let a=slide(22.55,26.6)
@@ -177,8 +193,8 @@ export function shift(module,desk){
      stride+=dt*9*Math.sin(Math.PI*a)
    }
    if(at(28.2))enter(2)
-   if(at(30.4))change()
-   if(cinema>=31.4&&cinema<39.7)u=3.999*slide(31.4,39.7)
+   if(at(31.08))change()
+   if(cinema>=30.12&&cinema<39.7)u=3.999*slide(30.12,39.7)
    if(at(31.6))birds[2].held=true
    if(at(39.7)){birds[2].held=false;back()}
    if(cinema>=41.4){
@@ -194,7 +210,7 @@ export function shift(module,desk){
    let a=subject(),l=a.last,next=nearby(),inBrain=inside>.82&&open
    const gift=a.delivery&&a.time-a.delivery.atTime<2.55?a.delivery:null
    const mode=!active?'off':inBrain?'mind':inside||open||lift>0&&lift<1?'moving':standing?'walk':'seat'
-   let state=[mode,life>0?signal:'',next,who,person,a.mode,a.held,a.trial,a.gain,!!gift,Math.floor(a.clock*5),rate,reject,Math.round(u*4),linked()].join()
+   let state=[mode,trialPanel,life>0?signal:'',next,who,person,a.mode,a.held,a.trial,a.gain,!!gift,Math.floor(a.clock*5),rate,reject,Math.round(u*4),linked()].join()
    if(last===state)return
    last=state
    $('stage').setAttribute('data-floor',mode)
@@ -203,7 +219,7 @@ export function shift(module,desk){
    $('meet').hidden=next===-2
    $('meet').textContent=next===-1?'Sit down':next===3?'Enter loop':next>0?names[next]+' · Enter mind':''
    $('visit').textContent=reject?'Click anyway':'Click'
-   if(!inBrain)return
+   if(!inBrain||!trialPanel)return
    $('how').textContent=u<.55?'Drag ↑ to follow the signal':u<2.6?'Tap a response to try it':u<3.42?'Outcome changes the next choice':'Return to the cue'
    $('pair').textContent=(person?names[who]:pigeons[who])+' → '+(person?pigeons[who]:names[who])
    $('rule').textContent=rules[a.mode]
@@ -247,7 +263,7 @@ export function shift(module,desk){
        if(a.pad){
          dx=cl((x-a.sx)/46,-1,1);dz=cl((a.sy-y)/46,-1,1)
          $('stick').style.transform='translate('+dx*24+'px,'+(-dz*24)+'px)'
-       }else if(open){target=null;u=(u+12+(a.y-y)*3/innerHeight)%4;angle+=(x-a.x)*4/innerWidth}
+       }else if(open){target=null;coast=1.55;dragY=cl(dragY+(a.y-y)*2.5/innerHeight,-1,1);dragX=cl(dragX+(x-a.x)*3.05/innerWidth,-1.65,1.65)}
        else{p.yaw-=(x-a.x)*3.87/innerWidth;p.tilt=cl(p.tilt-(y-a.y)*2.93/innerHeight,-1.27,1.24)}
        a.x=x;a.y=y
      }else{
@@ -255,7 +271,8 @@ export function shift(module,desk){
        if(a.pad){dx=dz=0;$('stick').style.transform='none'}
        else if(kind===2&&Math.hypot(x-a.sx,y-a.sy)<7){
          let j=open?api.choose(x/innerWidth,y/innerHeight):-1
-         if(j>=0)subject().act(j);else if(open)target=(Math.round(u)+1)%4
+         if(j>=0){subject().act(j);coast=1.6}else if(open&&trialPanel)panel(false)
+         else if(open)target=(Math.round(u)+1)%4
          else action()
        }
      }
@@ -268,13 +285,17 @@ export function shift(module,desk){
    if(!down){keys.delete(k);return true}
    if(!keys.has(k)){
      if(k==='e'||k===' ')action()
-     if(k==='escape'&&open)back()
+     if(k==='escape'&&open){if(trialPanel)panel(false);else back()}
+     if(k==='i'&&open)panel(!trialPanel)
+     if(k==='tab'&&open)change()
      if(k==='enter')click()
      if(k==='w'&&!standing&&!open)rise()
    }
    keys.add(k);return true
  }
  function bind(){
+   $('adjust').onclick=()=>panel(!trialPanel)
+   $('retreat').onclick=back
    $('takeOver').onclick=takeOver
    document.addEventListener('pointerdown',e=>{if(e.target!==$('takeOver'))takeOver()},{capture:true})
    $('stand').onclick=rise;$('meet').onclick=action;$('exitMind').onclick=back
@@ -284,9 +305,9 @@ export function shift(module,desk){
    $('withhold').onclick=()=>subject().held=!subject().held
    $('probe').onclick=()=>subject().act(0)
  }
- const api={watch,takeOver,bind,tick,input,key,clear,camera,click,p,birds,clerks,met,rise,action,back,
+ const api={startMind:()=>enter(0),watch,takeOver,bind,tick,input,key,clear,camera,click,p,birds,clerks,met,rise,action,back,
    get active(){return active},get standing(){return standing},get watching(){return cinema>=0},get inside(){return inside},get reject(){return reject},
-   get focus(){return subject()},get u(){return u},get angle(){return angle+Math.PI*2*smooth(cross)},get crossing(){return Math.sin(Math.PI*cross)**6},
+   get focus(){return subject()},get u(){return u},get angle(){return angle+.18*Math.sin(Math.PI*cross)**2},get birdMix(){return cross>0?(person===flipped?smooth(cross):1-smooth(cross)):person?0:1},get liftPanel(){return panelLift},
    debug(o){active=!!o;if(!o){inside=lift=0;standing=open=false;return}
      Object.assign(p,o);standing=!!o.z;lift=standing?1:0;reject=!!o.reject
      inside=o.mind??0;open=!!inside;site=who=o.who??0;person=!!o.person;u=o.u||0;angle=o.angle||0

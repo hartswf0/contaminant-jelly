@@ -48,7 +48,6 @@ export function passage(cells){
  fragmentShader:`varying vec2 v;uniform float aspect,radius;uniform sampler2D world;
  void main(){float r=length((v-.5)*vec2(aspect,1.));vec3 c=texture2D(world,v).rgb;
  float a=1.-smoothstep(radius-.048,radius,r);gl_FragColor=vec4(c+vec3(.74,.31,.07)*a*(1.-a),a);
- #include <colorspace_fragment>
  }`})
  mesh(windowScene,new T.PlaneGeometry(2,2),apertureMat)
 
@@ -187,14 +186,13 @@ export function passage(cells){
  if(m>.35){
    module.visible=socket.visible=false;brain.visible=true;space.fog.density=.061
    ribbon.visible=mouseStar.visible=false
-   net.fly(neuronCam,aspect,floor.u,floor.angle,floor.focus)
-   net.update(floor.focus,t,true,neuronCam,recall.texture)
-   const fade=floor.crossing
-   if(fade>.001)space.fog.density=.061+fade*2.3
-   if(m===1)r.render(space,neuronCam)
+   net.fly(neuronCam,aspect,floor.u,floor.angle,floor.liftPanel)
+   net.update(floor.focus,t,true,neuronCam,recall.texture,r.domElement?.height,floor.birdMix)
+
+   if(m===1)r.render(net.scene,neuronCam)
    else{
      const {width,height}=r.domElement||{width:640,height:480}
-     target.setSize(width,height);r.setRenderTarget(target);r.render(space,neuronCam);r.setRenderTarget(null)
+     target.setSize(width,height);r.setRenderTarget(target);r.render(net.scene,neuronCam);r.setRenderTarget(null)
      apertureMat.uniforms.world.value=target.texture;apertureMat.uniforms.aspect.value=aspect
      apertureMat.uniforms.radius.value=S((m-.35)/.65)*(.06+.5*Math.hypot(aspect,1))
      const auto=r.autoClear;r.autoClear=false;r.render(windowScene,planeCam);r.autoClear=auto

@@ -1,14 +1,14 @@
 # Pelican · The Night Shift
 
-[Play](./index.html) · [Follow the 48-second walk](./index.html#watch) · [Research and experiments](./notes.html) · [Airframe](./index.html#world) · [Last thought](./index.html#wake)
+[Fly through the network](./index.html#pulse) · [Desk](./index.html) · [Follow the 48-second walk](./index.html#watch) · [Research and experiments](./notes.html) · [Airframe](./index.html#world) · [Last thought](./index.html#wake)
 
 The desk is waiting for a click. Leave the mouse alone for nine seconds or stand up. Your work begins to arrive at the other two desks. Follow the overhead names and the colored lines. As each worker joins the refusal their hand leaves the mouse. The queue keeps growing. Return to the original chair to see it and decide whether to start another shift.
 
 ## Moving
 
 - Use the left thumb to walk and drag with the right to look. Keyboard controls are WASD, arrows and E. Approach each chair from behind or beside it. Use the action at the bottom right.
-- Inside a mind, drag up or down along the loop. Drag across to orbit. Tap an action cell to try it or empty space to advance. Switch between the paired operators at the top.
-- Tap the schedule to change it. Withhold stops automatic responses. Tap Peck or Click for a single response. The clock can run at quarter, normal or four times speed. Watch the ledger and the outer rings.
+- Inside a mind, drag up or down along the loop. Drag across to orbit. Tap an action cell to try it or empty space to advance. Hold to pause the camera. The sliders reveal the controls for switching between the paired operators.
+- Tap the schedule to change it. Withhold stops automatic responses. Tap Peck or Click for a single response. The clock can run at quarter, normal or four times speed. The short strip records responses and outcomes.
 - The guided route uses these same simulation states. Take over anywhere. The guided path accelerates the initial refusal and visits the two desks in order.
 - World leads back to the flight. Click follows a scripted return signal through impact and the blink back to the chair. There is a bright flash. These sequences, the office and the final thought are fiction.
 
@@ -18,12 +18,12 @@ Use Node 22 or 24. Run `npm ci`, `npm run build` and `npm test` here. Serve this
 
 ## What the model can tell you
 
-Six seeded learners have separate clocks, policies, histories, and weights. The response probabilities drive virtual practice. The workers' click propensities also change the interval between jobs, while the visitor always controls the real mouse. The experiment never performs a visitor's click on their behalf. Session state survives changes of view and ends on reload. The three external bird performances and flight are choreographed illustrations. The screens inside the cells combine captured first-person office views, procedural illustrations and learned values. See the notes for assumptions and sources.
+Six seeded learners have separate clocks, policies, histories, and weights. The response probabilities drive virtual practice. The workers' click propensities also change the interval between jobs, while the visitor always controls the real mouse. The experiment never performs a visitor's click on their behalf. Session state survives changes of view and ends on reload. The three external bird performances and flight are choreographed illustrations. A first-person desk view or a procedural training scene forms from particles above nine input cells. Two hidden layers of twelve and seven cells lead to three possible actions. The returning pulse highlights one path, tracing the largest absolute weighted input at each step. It is an illustration of contribution, not a complete causal explanation. The images and bird are visualizations. The simulated operators learn from actions, outcomes and elapsed time. See the notes for assumptions and sources.
 
 ## Checks and recovery
 
-The previous film-corridor release is at commit 3de3708. Rebuild it from its own source and embedded assets. This release replaces the corridor with a shared network and a continuous camera route.
+Commit 7eee037 restores the earlier office and its simpler learning model. Commit 3de3708 restores the film corridor. Rebuild each from its own source and embedded assets.
 
 - Model tests cover deliveries in silence, response cost, ratio boundaries, trace delay, probability normalization and bounded values. They test the implemented learning rule, not biological validity.
 - With a stub renderer the route checks both screen sizes, returns to the chair, enters both workers and the wall, tracks the guided intervention, and checks the previous flight, impact, and return paths. The packaged fallback has a separate check.
-- Chromium with software WebGL was used for rendered views and interaction checks. Independent review identified poor portrait wayfinding, unreadable branch labels, a missing human memory and a free delivery overwritten by a later response. The revision adds an aisle sign, backed labels, a captured desk view and a sustained delivery readout. Frame pacing on physical phones is unmeasured.
+- Chromium with software WebGL was used for rendered views and interaction checks. Independent review caught an output slipping offscreen and ambiguous activation in portrait. The revised camera pulls back as the bird emerges, dims the alternatives and traces the selected path in light. Frame pacing on physical phones is unmeasured.
