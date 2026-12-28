@@ -394,11 +394,12 @@ export function office(parent){
    crt.awaken(texture,shift)
    light.color.setHex(shift?[0xbad9f2,0x94dfee,0xffc176][(shift-1)%3]:0x8affb3)
    amber.color.setHex(shift?0xffaa2c:0xf78e27)
- },press(t,age){
+ },press(t,age,waiting=false){
+   const lift=waiting?.5-.5*Math.cos(t*2.1):0
    const hit=age>=0?Math.exp(-6*age)*Math.min(1,age*36):0
    button.position.y=.052-.006*hit
-   amber.emissiveIntensity=.19+.13*Math.sin(3.8*t)+hit*1.5
-   glow.opacity=.15+.09*Math.sin(3.8*t)+hit*.56
+   amber.emissiveIntensity=.19+.13*Math.sin(3.8*t)+hit*1.5+.56*lift
+   glow.opacity=.15+.09*Math.sin(3.8*t)+hit*.56+.23*lift
    light.intensity=.067+.002*Math.cos(t*28)+hit*.18
    tubeLight.intensity=.78+.012*Math.sin(t*27)+.014*Math.sin(t*18.2)-hit*.29
    crt.refresh(t,age)

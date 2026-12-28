@@ -4,11 +4,13 @@ import {learner} from './learning.js'
 const clamp=x=>Math.max(0,Math.min(1,x))
 export const schedule=[13,16.65,20.05,23.42,27.42]
 export const echo=30
-export function record(){
- const events=schedule.map((at,i)=>({at,r:[1,1,-1,-1,1][i]}))
+export function record(id=0){
+ const times=[schedule,[12.9,15.55,19.83,22.44,26.92],[13.06,17.83,20.78,24.7,27.42]][id]
+ const outcomes=[[1,1,-1,-1,1],[-1,1,1,1,-1],[1,-1,-1,1,1]][id]
+ const events=times.map((at,i)=>({at,r:outcomes[i]}))
  let histories=[]
  function train(human){
-   const agent=learner(0,human)
+   const agent=learner(id,human)
    let previous=0,food=.19,affect=0
    return events.map((e,i)=>{
      const at=e.at+(human?echo:0)

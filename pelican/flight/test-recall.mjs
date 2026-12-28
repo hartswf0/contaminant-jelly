@@ -32,3 +32,14 @@ assert(memory.write(15.1,-1))
 assert.equal(memory.traces[0].length,6)
 assert.equal(memory.traces[1].length,6)
 console.log('Reward, loss, worker echo and reversible observation passed')
+const flock=[0,1,2].map(record)
+const initial=flock.map(b=>JSON.stringify(b.traces))
+assert.equal(new Set(flock.map(b=>b.traces[0].map(e=>e.r).join(','))).size,3)
+for(const [id,b] of flock.entries()){
+ const first=b.traces[0][0]
+ assert(b.write(first.at-.34,-first.r))
+ assert.equal(b.traces[1][0].r,-first.r)
+ assert.equal(b.traces[1][0].at,b.traces[0][0].at+echo)
+ for(let n=id+1;n<3;n++)assert.equal(JSON.stringify(flock[n].traces),initial[n])
+}
+console.log('Three independent histories and desk echoes passed')

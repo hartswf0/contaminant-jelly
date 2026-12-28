@@ -118,5 +118,11 @@ export function foley(){
    hiss.gain.setTargetAtTime(.024*pressure,now,.27)
    roomTone.gain.setTargetAtTime(.009+.013*inside,now,.24)
  }
- return {start,update,outside,plate,airframe}
+ function mouse(){
+   if(ac?.state!=='running')return
+   hit(0,2770,.048,.40,2,.27)
+   hit(.012,719,.116,.108,1.6,.21,true)
+   hit(.147,1725,.064,.25,1.65,.25)
+ }
+ return {start,update,outside,plate,airframe,mouse}
 }

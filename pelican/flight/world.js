@@ -13,11 +13,11 @@ import {steamer} from './steamer.js'
 import {airframe} from './frame.js'
 import {passage,flare} from './passage.js'
 const $=x=>document.getElementById(x),c=$('stage'),lab=location.hash==='#render'
-const calm=["","#loop","#watch","#birds","#test13"].includes(location.hash)
+const calm=["","#loop","#watch","#birds","#test14","#test13"].includes(location.hash)
 const whole=calm||["#deep","#memory","#pulse","#return","#neuron","#test12"].includes(location.hash)
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),smooth=t=>(t=clamp(t),t*t*(3-2*t)),mix=(a,b,x)=>a+(b-a)*x
 let r
-try{r=new T.WebGLRenderer({canvas:c,antialias:true,alpha:false,preserveDrawingBuffer:lab||location.hash==='#test13'||location.hash==='#test12',powerPreference:'high-performance'})}
+try{r=new T.WebGLRenderer({canvas:c,antialias:true,alpha:false,preserveDrawingBuffer:lab||location.hash==='#test13'||location.hash==='#test14'||location.hash==='#test12',powerPreference:'high-performance'})}
 catch(e){$('loading').textContent='Enable WebGL to open the 3D world.';throw e}
 r.localClippingEnabled=true
 const scene=new T.Scene,cam=new T.PerspectiveCamera(42,1,.004,2700)
@@ -28,7 +28,7 @@ const fill=new T.DirectionalLight(0xd8ecff,1.21);fill.position.set(3,2,5)
 scene.add(sun,fill,new T.HemisphereLight(0xe8f4ff,0xe2c2a0,1.24))
 const sea=ocean(scene),boat=steamer();scene.add(boat)
 const air=airframe(scene),{plane,nose,story}=air
-const finaleScene=calm?null:finale(boat,plane,cam),pulseField=calm?null:micro()
+const finaleScene=finale(boat,plane,cam),pulseField=calm?null:micro()
 let filmStart=0,epoch=0,clock=-1,post=null,reverse=false,after=null,drift=0,filmIndex=-1
 let lastProjection=-100
 const film=new T.WebGLRenderTarget(320,320,{samples:0,depthBuffer:true})
@@ -40,7 +40,7 @@ const cells=pos.map(([y,z],i)=>{
  hit.rotation.y=pi/2
  return {b,frame,face,hit,count:0,last:-1}
 })
-const nested=whole?require('./journey.js').pupils(cells):passage(cells),sleep=calm?null:waking()
+const nested=whole?require('./journey.js').pupils(cells,calm):passage(cells),sleep=waking()
 const floor=nested.floor
 let dream=false,cycle=0,wakeAge=-1,monitorCycle=-1
 let depth=0,age=-1,clicks=0,source=null,queue=[],lastLabel=-1
@@ -163,12 +163,12 @@ function view(k){
 let lastPov=false
 function update(time,k,exhibit=null){
  t=time;route=k
- const worldT=clock<0?t:epoch+outside(clock)+drift
+ const worldT=calm?t:clock<0?t:epoch+outside(clock)+drift
  sea(worldT,boat)
  let throwWing=age<0?0:smooth((age-16.5)/.69)*(1-smooth((age-17.9)/1.9))
  plane.rotation.set(.26*throwWing+.100*Math.sin((worldT-.179-1.53)*2*pi/3.16)+.031*Math.sin(.6*worldT),.032*Math.sin(.36*worldT),.061+.016*Math.sin(worldT*.63),'YXZ')
  if(calm){plane.rotation.x*=.28;plane.rotation.z=.055+.006*Math.sin(worldT*.42)}
- plane.position.set(0,.095*Math.sin(worldT*1.1),0);finaleScene?.pose(clock,drift);plane.updateMatrixWorld(true)
+ plane.position.set(0,.095*Math.sin(worldT*1.1),0);finaleScene?.pose(clock,drift,calm);plane.updateMatrixWorld(true)
  const peek=calm&&age>19.48?0:smooth((k-.98)/.78)*(1-smooth((k-5.01)/.36))
  lens.position.set(-1.82,0,0);lens.lookAt(boat.position.x,boat.position.y+7+Math.sin(t*1.18)*4,boat.position.z+Math.sin(t*.85)*14)
  let ages=[]
@@ -186,6 +186,11 @@ function update(time,k,exhibit=null){
  y*=1-lock;z*=1-lock
  if(lock>.99)last=pulse<0?.5:pulse
  }
+ if(i===bay&&exhibit?.still){
+   const f=exhibit.still
+   gap=mix(gap,2.82,f);y*=1-f;z*=1-f
+   last=mix(last,.58,f)
+ }
  let dip=-.088*Math.sin(pi*clamp(last/.13))
  face.position.x=dip
  hit.visible=last<.32;hit.position.set(.045+dip,y,z);hit.scale.setScalar(.32+last*5);hit.material.opacity=clamp(1-last/.32)
@@ -196,7 +201,7 @@ function update(time,k,exhibit=null){
  })
  air.move(worldT,peek*(1-smooth((age-17.3)/1.32)),ages,k,age)
  if(!calm){wakeSignal();view(k)}
- if(clock>=0)finaleScene.camera(clock,aspect,yaw,pitch,zoom)
+ if(clock>=0&&!calm)finaleScene.camera(clock,aspect,yaw,pitch,zoom)
  if(depth<1.2&&peek>.005&&(lab||Math.abs(t-lastProjection)>=1/30)){
  lastProjection=t;plane.visible=false;r.setRenderTarget(film);r.render(scene,lens);r.setRenderTarget(null);plane.visible=true
  }
@@ -672,11 +677,12 @@ if(lab)window.renderFrame=(k,t,options={})=>{floor.debug(options.office);dream=!
 $('loading').hidden=true
 if(whole){
   const show=(shot,view)=>{
-    age=shot.age??-1;clock=shot.clock??-1;epoch=shot.time-clock
+    bay=shot.bird??0;age=shot.age??-1;clock=shot.clock??-1;epoch=shot.time-clock
     depth=0;zoom=1;yaw=shot.yaw||0;pitch=shot.pitch||0
-    update(shot.time,shot.k,{view})
+    update(shot.time,shot.k,{view,still:shot.still})
   }
-  if(calm)require('./glide.js').glide(r,c,show)
+  if(calm&&location.hash!=='#test13')require('./crossing.js').crossing(r,c,show,nested,sleep)
+  else if(calm)require('./glide.js').glide(r,c,show)
   else require('./journey.js').journey(r,c,nested,sleep,show,(span,aspect)=>pulseField.draw(r,span,aspect,0,0,1))
 }
 else if(!lab){

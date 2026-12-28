@@ -4,9 +4,11 @@
 
 ## Alongside
 
-The 72-second default follows one side of the glider. The cutaway opens onto all three birds. The camera settles by the glass for the peck and then draws back along the moving parts to the wing. The ship, waves and aircraft continue moving across the loop. This version omits the trip inside the eye, the office and the impact. The earlier aircraft controls remain under [Airframe](./index.html#world).
+Leave the 72-second flight alone and the camera follows the glider past the ship, through the open bay, along the linkage and out to the wing. Tap a bird’s head or jacket while the bay is open to enter its eye. [At the glass](./index.html#birds) starts beside all three. Keys 1, 2 and 3 also work.
 
-Tap once for sound, then tap to pause or resume. Hold to stop while looking. Slide sideways to adjust the angle or vertically to move along the route. Space and arrow keys also work. The default starts still if your device requests reduced motion. All of these routes share the same exported file. Reload after changing only the URL fragment.
+Each bird remembers a different sequence of pecks. Tap in the training chamber to offer grain or hold and release to withdraw it. The changes stay with that bird while the page is open. The camera wakes at the desk and waits there until you tap the mouse under the hand or press Enter. Follow the monitor back to the bird, then the wing, the ship, the fictional impact and the flooded hold. One last recollection opens at the desk and carries you back out over the same sea.
+
+Tap open space for sound, then tap to pause or resume. Hold still to stop. Slide sideways to look or vertically to move along the route. Space and arrow keys also work. The default starts still if your device requests reduced motion. The earlier aircraft controls remain under [Airframe](./index.html#world). Reload after changing only the URL fragment.
 
 ## A flight in two bodies
 

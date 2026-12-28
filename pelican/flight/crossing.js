@@ -1,0 +1,262 @@
+import * as T from 'three'
+import {track} from './glide.js'
+import {river} from './river.js'
+import {V,pos} from './model.js'
+
+const {smoothstep:S,lerp:L,clamp}=T.MathUtils
+const {PI,sin,cos,exp,min,max,abs,pow}=Math
+const wait=34,back=46,sea=81,impact=97,blink=113,end=131
+function buffer(){
+ const rt=new T.WebGLRenderTarget(16,16)
+ rt.texture.colorSpace=T.SRGBColorSpace
+ return rt
+}
+export function crossing(r,c,show,iris,sleep){
+ const study=river(r,true),audio=study.audio,view=buffer(),inside=buffer()
+ const test=location.hash==='#test14'
+ c.setAttribute('aria-label','Tap a pigeon to remember. Tap the desk mouse to return. Drag up or down to travel and sideways to look. Tap open space to pause.')
+ let width=0,height=0,az=0,prev=-1,lastFrame=null,active=0,hit=null,mx=null
+ let offset=0,clock=location.hash==='#birds'?24:0,chosen=null,elapsed=0,clicked=false,wall=0
+ const phase=()=>((clock%72)+72)%72
+ function resize(){
+   width=innerWidth;height=innerHeight
+   r.setPixelRatio(min(devicePixelRatio||1,1.52,Math.sqrt(1250000/width/height)))
+   r.setSize(width,height,false)
+   for(const a of [view,inside])a.setSize(c.width,c.height)
+ }
+ resize()
+ function watch(t,air,dest=null,entry=0,returning=false,fall=-1,release=1){
+   const near=S(t,13,21)*(1-S(t,59,68)),k=near*2+1.02*S(t,28,34)+1.98*S(t,42,56)
+   const age=10+9.6*S(t,32,67)
+   const id=chosen===null?0:active
+   const a=fall<0?-1:fall<=16?7.7*fall/16:7.7+(fall-16)*.84
+   const still=returning?1-S(t,37,39):S(entry,0,3)
+   show({age,k,time:air,bird:id,clock:a,still},({scene,plane,boat,cells,cam,aspect,air:body})=>{
+     const lift=S(t,15,21)*(1-S(t,60,65))
+     body.cut.setFromNormalAndCoplanarPoint(V(0,-1,0).applyQuaternion(plane.quaternion),plane.localToWorld(V(-1.38,.34-.68*lift,0)))
+     const [,x,y,z,yaw,elev,range,scale]=track(t)
+     const mobile=S(1.26-aspect,0,.72)
+     const q=returning?1-S(t,43,50):0
+     const theta=(yaw+q*(id===1?13:0))*PI/180+az,phi=(elev+q*(id===1?22:0))*PI/180
+     const dist=range*L(1,scale,mobile)*(1-.31*q*(id!==0))
+     const aim=V(x,y+.68*mobile*(1-S(t,4,13)+S(t,62,71))+q*(pos[id][0]-pos[0][0])*.01,z+q*(pos[id][1]-pos[0][1])*.01)
+     const offset=V(cos(theta)*cos(phi),sin(phi),sin(theta)*cos(phi)).multiplyScalar(dist)
+     const from=plane.localToWorld(aim.clone().add(offset)),focus=plane.localToWorld(aim)
+     cam.near=clamp(dist*.003,.00085,.04)
+     cam.fov=L(43,54,mobile)
+     if(entry>0){
+       const gate=iris.gates[id].gate
+       const eye=gate.getWorldPosition(V()),axis=V(0,0,1).applyQuaternion(gate.getWorldQuaternion(new T.Quaternion()))
+       const turn=S(entry,0,3.25),pull=S(entry,.65,7.94)
+       focus.lerp(eye,turn)
+       const dir=offset.clone().applyQuaternion(plane.quaternion).normalize()
+       dir.lerp(V(.18,id===1?.72:.16,1).normalize(),turn).normalize().lerp(axis,S(entry,3.45,6.38)).normalize()
+       const len=dist*pow(.00054/dist,pull)
+       from.copy(focus).addScaledVector(dir,len)
+       cam.near=min(.00012,len*.048)
+       iris.U.open.value=S(entry,4.75,6.99)
+       iris.U.size.value.set(c.width,c.height)
+       iris.U.next.value=entry>4.68?inside.texture:null
+       gate.visible=entry>4.65
+     }
+     if(fall>=0){
+       const u=clamp(fall/16,0,1),side=S(u,.05,.92)
+       const ship=(x,y,z)=>boat.localToWorld(V(x,y,z))
+       const broadside=ship(33+6*mobile,12+5*mobile,-39-18*mobile).sub(ship(15,3,-8.9))
+       const w=V(7.9,3.05,3.65).multiplyScalar(1+.45*mobile)
+       w.lerp(V(8.9,4.05,1.1).multiplyScalar(1+.5*mobile),S(u,.32,.86))
+       w.lerp(broadside,S(fall,14.95,20.9))
+       from.lerp(plane.position.clone().add(w),S(u,0,.34))
+       focus.lerp(plane.position,side)
+       const approach=S(fall,20.95,29.7),enter=S(fall,29,34)
+       from.lerp(ship(15,3.05,-11.9),approach).lerp(ship(15,2.77,3.38),enter)
+       focus.lerp(ship(15,3,-7.84),S(fall,15.8,18)).lerp(ship(15,2.85,-5.6),approach).lerp(ship(15,2.62,6.65),enter)
+       cam.near=.009;cam.fov+=approach*20
+     }
+     cam.aspect=L(4/3,aspect,release)
+     cam.position.copy(from);cam.lookAt(focus);cam.updateProjectionMatrix();cam.updateMatrixWorld()
+     r.setRenderTarget(dest);r.render(scene,cam);r.setRenderTarget(null)
+     if(!dest&&chosen===null&&lift>.29&&t<48)hit={cells,cam}
+     if(!dest&&fall<0){
+       audio.airframe(air,near)
+       if(t>18&&t<46&&air>prev&&air-prev<.18)
+         for(const [i,b] of cells.entries())if(lastFrame&&lastFrame[i]>b.last)audio.plate(i)
+       lastFrame=cells.map(b=>b.last)
+       prev=air
+     }
+     cam.aspect=aspect
+   })
+ }
+ function select(id){
+   active=id;study.select(id);sleep.choose({items:[]},active)
+   chosen=phase();elapsed=0;clicked=false
+ }
+ const memoryAt=s=>s<8?12.15+.44*S(s,5.08,8):12.59+(s-8)*(32-12.59)/26
+ const monitorTime=u=>56.4+8.6*(u/12)
+ function draw(){
+   if(width!==innerWidth||height!==innerHeight)resize()
+   hit=null;mx=null
+   for(const g of iris.gates)g.gate.visible=false
+   const s=elapsed,air=.9+.74*(clock+offset)
+   const stage=chosen===null?'flight':s<8?'eye':s<wait?'memory':!clicked?'desk':s<back?'monitor':s<sea?'wing':s<impact?'approach':s<blink?'ship':'return'
+   if(c.dataset.stage!==stage){
+     c.dataset.stage=stage
+     c.dataset.bird=chosen===null?'':String(active+1)
+     c.setAttribute('aria-label',stage==='desk'?'Tap the mouse under the hand or press Enter.':stage==='flight'?'Tap one of the three pigeons or press 1, 2 or 3 when the cover opens.':stage==='memory'?'Tap for grain. Hold and release to take it away.':'Following pigeon '+(active+1)+'. Drag up or down to travel.')
+   }
+   if(chosen===null){watch(phase(),air);return}
+   if(s<8){
+     if(s>4.68)study.draw(memoryAt(s),wall,null,inside,az*.48)
+     watch(chosen,air+.74*s,null,s)
+   }else if(s<wait){
+     const m=memoryAt(s)
+     if(m>29)study.draw(56.4,wall,null,view)
+     study.draw(m,wall,m>29?view.texture:null,null,az*.48)
+   }else if(s<back||s>=119){
+     const restart=s>=119
+     const local=monitorTime(s-(restart?119:wait))
+     if(local>=59.4){
+       const reg=S(local,61.1,64.1)
+       if(restart)watch(0,air+.74*s,view,0,false,-1,reg)
+       else watch(37,air+.74*s,view,0,true,-1,reg)
+     }
+     study.draw(local,wall,local>=59.4?view.texture:null,null,az*.42)
+     if(!clicked)mx=study.mouse()
+   }else if(s<sea){
+     watch(37+s-back,air+.74*s,null,0,true)
+   }else{
+     watch(72,air+.74*s,null,0,false,s-sea)
+     audio.outside(143.2+(s-impact),prev);prev=143.2+s-impact
+   }
+   if(s>blink+.5&&s<blink+8.52){
+     if(s<blink+4.1)study.draw(27.22+.59*S(s,blink+2.36,blink+4.13),wall,null,inside)
+     sleep.draw(r,s-blink,width/height,inside.texture)
+   }
+ }
+ if(test){
+   window.frame14=(t,u,i=0)=>{
+     clock=t;chosen=null
+     if(u>=0){select(i);elapsed=u;clicked=u>wait}
+     wall=t+elapsed;draw()
+     return [t,elapsed,i,mx,r.info.render.calls]
+   }
+   return
+ }
+ const ray=new T.Raycaster()
+ const pixel=(v,cam)=>{const p=v.project(cam);return [(p.x+1)*width*.5,(1-p.y)*height*.5]}
+ function markers(){
+   return hit?.cells.map(({b})=>[pixel(b.head.localToWorld(V(4.1,1.6,2.22)),hit.cam),pixel(b.root.localToWorld(V(18,-2,0)),hit.cam),pixel(b.root.localToWorld(V(26,-2,0)),hit.cam)])
+ }
+ function pick(x,y){
+   if(!hit)return -1
+   ray.setFromCamera(new T.Vector2(2*x/width-1,1-2*y/height),hit.cam)
+   let id=-1,closest=Infinity
+   for(const [i,{b}] of hit.cells.entries()){
+     const surface=ray.intersectObject(b.root,true).find(q=>q.object.visible)
+     if(surface&&surface.distance<closest){id=i;closest=surface.distance}
+   }
+   if(id!==-1)return id
+   let best=clamp(width*.051,22,38)
+   for(const [i,pts] of markers().entries()){
+     for(const [u,v] of pts){
+       const d=Math.hypot(x-u,y-v)
+       if(d<best){id=i;best=d}
+     }
+   }
+   return id
+ }
+ let last=0,drag=null,paused=!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+ let dirty=true,look=0,scrub=0,started=false
+ // Wall time is retained separately from travel, so the waiting hand can move.
+ // The flight after the last screen inherits the exact ocean time at that screen.
+ 
+ function move(step){
+   if(chosen===null){clock+=step;return}
+   const u=elapsed+step
+   if(u<0){
+     chosen=null;clock+=u;elapsed=0;clicked=false;active=0;mx=null
+   }else if(u>=end){
+     offset+=clock+end;clock=u-end
+     chosen=null;elapsed=0;active=0;clicked=false;mx=null;prev=-1
+   }else if(u>=wait&&!clicked){
+     elapsed=wait;scrub=0
+   }else{
+     if(u<wait)clicked=false
+     elapsed=u
+   }
+ }
+ function advance(ms){
+   const dt=last?clamp((ms-last)*.001,0,.085):0;last=ms
+   if(!document.hidden){
+     const k=1-exp(-dt*8)
+     const travel=clamp(scrub*k,-dt*10,dt*10)
+     scrub-=travel;if(abs(scrub)<.001)scrub=0
+     const running=!drag&&!paused
+     if(running)look*=exp(-dt*1.2)
+     const old=az
+     az+=(look-az)*k
+     if(running)wall+=dt
+     if(dirty||running||travel||abs(old-az)>1e-6){
+       move(travel+(running?dt:0));draw();dirty=false
+     }
+   }
+   requestAnimationFrame(advance)
+ }
+ function start(){started=true;audio.start()}
+ function resume(){look=scrub=0;paused=false;dirty=true}
+ function commit(){
+   if(!mx||clicked)return
+   audio.mouse();clicked=true;mx=null;resume()
+ }
+ function press(x,y,held,was){
+   if(chosen===null){
+     const id=pick(x,y)
+     if(id>=0){select(id);resume();return}
+   }
+   if(mx){
+     const wide=min(width,height)
+     const radius=clamp(wide*.15,48,118)
+     if(Math.hypot(x-mx[0],(y-mx[1])*.77)<radius)commit()
+     return
+   }
+   if(chosen!==null&&elapsed>8&&elapsed<wait&&study.memory.write(memoryAt(elapsed),held>.49?-1:1)){
+     resume();return
+   }
+   if(held<.45){paused=was?!paused:false;scrub=0;dirty=true}
+ }
+ c.onpointerdown=e=>{
+   if(drag)return
+   drag={x:e.clientX,y:e.clientY,id:e.pointerId,d:0,at:performance.now(),was:started}
+   c.setPointerCapture(e.pointerId);start()
+ }
+ c.onpointermove=e=>{
+   if(!drag){
+     if(e.pointerType==='mouse')c.style.cursor=mx&&Math.hypot(mx[0]-e.clientX,mx[1]-e.clientY)<105||pick(e.clientX,e.clientY)>=0?'pointer':'grab'
+     return
+   }
+   if(e.pointerId!==drag.id)return
+   const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+   drag.d+=Math.hypot(dx,dy)
+   look=clamp(look-.72*dx/innerWidth,-.31,.31)
+   scrub=clamp(scrub-dy/innerHeight*18,-18,18)
+   drag.x=e.clientX;drag.y=e.clientY
+ }
+ c.onpointerup=e=>{
+   if(drag?.id!==e.pointerId)return
+   if(drag.d<10)press(e.clientX,e.clientY,(performance.now()-drag.at)*.001,drag.was)
+   drag=null
+ }
+ c.onpointercancel=onblur=()=>{drag=null;look=scrub=0}
+ c.onwheel=e=>{e.preventDefault();scrub=clamp(scrub+e.deltaY*.011,-18,18)}
+ onkeydown=e=>{
+   if(e.repeat&&[' ','Enter','1','2','3'].includes(e.key))return
+   if(e.key===' '){e.preventDefault();paused=!paused;start()}
+   if(e.key==='ArrowUp'||e.key==='ArrowRight')scrub=min(18,scrub+3)
+   if(e.key==='ArrowDown'||e.key==='ArrowLeft')scrub=max(-18,scrub-3)
+   if(hit&&['1','2','3'].includes(e.key)){start();select(+e.key-1);resume()}
+   if(e.key==='Enter'){start();commit()}
+ }
+ onkeyup=()=>{}
+ addEventListener('resize',()=>{dirty=true})
+ requestAnimationFrame(advance)
+}

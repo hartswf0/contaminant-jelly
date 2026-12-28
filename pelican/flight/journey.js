@@ -20,7 +20,7 @@ function target(){
  o.texture.colorSpace=T.SRGBColorSpace
  return o
 }
-export function pupils(cells){
+export function pupils(cells,starboard=false){
  const U={next:{value:null},size:{value:new T.Vector2()},open:{value:0}}
  const material=new T.ShaderMaterial({uniforms:U,vertexShader:'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:`uniform sampler2D next;uniform vec2 size;uniform float open;
@@ -29,7 +29,7 @@ export function pupils(cells){
   #include <colorspace_fragment>
  }`})
  const gates=cells.map(({b},i)=>{
-   const sign=i===1?-1:1
+   const sign=i===1&&!starboard?-1:1
    const axis=group(b.head,4.08,1.66,sign*2.055)
    axis.rotation.set(-sign*.07,sign===1?-.165:pi+.165,0)
    const gate=mesh(axis,new T.CircleGeometry(.165,72),material,0,0,.219)

@@ -124,8 +124,8 @@ export function finale(boat,plane,cam){
  })
  lines.needsUpdate=rgb.needsUpdate=frag.instanceMatrix.needsUpdate=true
  }
- function pose(time,drift){
- const clock=outside(time)
+ function pose(time,drift,direct=false){
+ const clock=direct?time:outside(time)
  boat.updateMatrixWorld(true)
  const a=clock-7.7
  fx(a+drift)
