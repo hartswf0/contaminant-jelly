@@ -13,9 +13,10 @@ import {steamer} from './steamer.js'
 import {airframe} from './frame.js'
 import {passage,flare} from './passage.js'
 const $=x=>document.getElementById(x),c=$('stage'),lab=location.hash==='#render'
+const whole=["","#loop","#watch","#memory","#pulse","#return","#neuron","#test12"].includes(location.hash)
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),smooth=t=>(t=clamp(t),t*t*(3-2*t)),mix=(a,b,x)=>a+(b-a)*x
 let r
-try{r=new T.WebGLRenderer({canvas:c,antialias:true,alpha:false,preserveDrawingBuffer:lab,powerPreference:'high-performance'})}
+try{r=new T.WebGLRenderer({canvas:c,antialias:true,alpha:false,preserveDrawingBuffer:lab||location.hash==='#test12',powerPreference:'high-performance'})}
 catch(e){$('loading').textContent='Enable WebGL to open the 3D world.';throw e}
 r.localClippingEnabled=true
 const scene=new T.Scene,cam=new T.PerspectiveCamera(42,1,.004,2700)
@@ -38,7 +39,7 @@ const cells=pos.map(([y,z],i)=>{
  hit.rotation.y=pi/2
  return {b,frame,face,hit,count:0,last:-1}
 })
-const nested=passage(cells),sleep=waking()
+const nested=whole?require('./journey.js').pupils(cells):passage(cells),sleep=waking()
 const floor=nested.floor
 let dream=false,cycle=0,wakeAge=-1,monitorCycle=-1
 let depth=0,age=-1,clicks=0,source=null,queue=[],lastLabel=-1
@@ -159,7 +160,7 @@ function view(k){
  cam.position.copy(eye);cam.near=Math.max(.001,Math.min(.14,pol.radius*.006));cam.lookAt(point);cam.updateProjectionMatrix()
 }
 let lastPov=false
-function update(time,k){
+function update(time,k,exhibit=null){
  t=time;route=k
  const worldT=clock<0?t:epoch+outside(clock)+drift
  sea(worldT,boat)
@@ -197,6 +198,10 @@ function update(time,k){
  if(clock>=0)finaleScene.camera(clock,aspect,yaw,pitch,zoom)
  if(depth<1.2&&peek>.005&&(lab||Math.abs(t-lastProjection)>=1/30)){
  lastProjection=t;plane.visible=false;r.setRenderTarget(film);r.render(scene,lens);r.setRenderTarget(null);plane.visible=true
+ }
+ if(exhibit){
+   exhibit.view({scene,cam,plane,boat,air,point,eye,tail,cells,gates:nested.gates,k,age,aspect,r})
+   return
  }
  const pov=age<0&&nested.memories.some(m=>Math.abs(m.d-depth)<.082)
  if(pov!==lastPov){$('stops').setAttribute('data-pov',pov);lastPov=pov}
@@ -664,7 +669,14 @@ onblur=()=>{floor.clear();swim.stop();held.clear();fingers.clear();tapAt=null}
 labels();messageAt=performance.now()
 if(lab)window.renderFrame=(k,t,options={})=>{floor.debug(options.office);dream=!!options.dream;if(dream)sleep.choose(options.catches?{items:options.catches}:journal,options.bay||0);clock=options.clock??-1;level=options.level??0;filmIndex=options.reel??-1;frameNo=(18*t)%144;epoch=t-clock;depth=options.d||0;age=options.age??-1;goal=station(k,depth);labels();hint('');bay=swim.bird=options.bay||0;swim.seek(options.scene??Math.max(0,filmIndex),frameNo);swim.x=options.x||0;swim.y=options.y||0;zoom=options.zoom||1;yaw=options.yaw||0;pitch=options.pitch||0;return update(t,k)}
 $('loading').hidden=true
-if(!lab){
+if(whole){
+  require('./journey.js').journey(r,c,nested,sleep,(shot,view)=>{
+    age=shot.age??-1;clock=shot.clock??-1;epoch=shot.time-clock
+    depth=0;zoom=1;yaw=shot.yaw||0;pitch=shot.pitch||0
+    update(shot.time,shot.k,{view})
+  },(span,aspect)=>pulseField.draw(r,span,aspect,0,0,1))
+}
+else if(!lab){
  floor.bind()
  if(location.hash==='#walk')floor.watch()
  floor.trigger=fire

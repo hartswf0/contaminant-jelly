@@ -66,10 +66,10 @@ function makeScene(){
  sc.add(hemi,key,rim)
  return sc
 }
-export function river(){
+export function river(shared=null){
  const c=document.getElementById('stage')
  const test=location.hash==='#inside'
- const r=new T.WebGLRenderer({canvas:c,antialias:false,preserveDrawingBuffer:test,powerPreference:'high-performance'})
+ const r=shared||new T.WebGLRenderer({canvas:c,antialias:false,preserveDrawingBuffer:test,powerPreference:'high-performance'})
  document.body.classList.add('river')
  c.setAttribute('aria-label','Fly through a memory. Drag up or down to travel. Tap for grain. Hold and release to take it away.')
  const scene=makeScene(),cam=new T.PerspectiveCamera(51,1,.004,70)
@@ -79,6 +79,9 @@ export function river(){
  const warm=new T.PointLight(0xffce83,1.05,4,1.5);room.add(warm);warm.position.set(-.23,.72,.92)
  const hopper=new T.PointLight(0xffb646,0,1.82,1.6);room.add(hopper);hopper.position.set(0,-.67,.62)
  const cubicle=group(scene,-.646,-4.522,-35.3);cubicle.scale.setScalar(3.8)
+ // A separate, later laboratory image appears only on the clerk's CRT.
+ const filament=new T.CatmullRomCurve3([[.46,.56,0],[.61,1.11,.16],[1.35,2.47,.84],[3.6,3.98,.97],[7,4.25,1.23],[10,3.4,2],[11,1.5,3.43]].map(p=>V(...p)))
+ const lead=mesh(pigeon.head,new T.TubeGeometry(filament,46,.046,6,false),mat(0xc88e42,.4,.38,{emissive:0x633101}))
  const terminal=office(cubicle),hand=palm(cubicle)
  const nearBill=bill(room),deposit=wages(cubicle)
  const memory=record(),audio=foley()
@@ -104,7 +107,15 @@ export function river(){
    r.setSize(width,height,false);cam.aspect=width/height
  }
  size()
- function draw(t,air=t){
+ const door=new T.Mesh(new T.PlaneGeometry(10,10),new T.ShaderMaterial({
+    uniforms:{outlook:{value:null},dims:{value:new T.Vector2(screen.width,screen.height)}},
+    vertexShader:'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:'uniform sampler2D outlook;uniform vec2 dims;void main(){gl_FragColor=texture2D(outlook,gl_FragCoord.xy/dims);\n#include <colorspace_fragment>\n}'
+ }))
+ scene.add(door)
+ function draw(t,air=t,exit=null,target=null,lookX=0,lookY=0){
+   if(shared){yaw=lookX;pitch=lookY}
+   door.visible=false
    if(width!==innerWidth||height!==innerHeight)size()
    const m=memory.read(t),w=memory.read(t,true)
    const live=windowed(t,11.04,12.15,28.92,30.32),desk=S(t,39,41.46)
@@ -119,7 +130,7 @@ export function river(){
    const x=(.08*sin(t*1.66)+.15*m.withdraw)*(1-stroke)
    const z=L(L(gap,.448,seedDip),-.01*m.contact,stroke)
    const y=-.033-.041*cos(3.71*t)*(1-stroke)-.92*seedDip+.09*m.withdraw
-   pigeon.root.position.set(x,y,z);pigeon.pose(0,0,0,t)
+   pigeon.root.position.set(x,y,z);lead.visible=false;pigeon.pose(0,0,0,t)
    const pass=S(t,29.14,30.83)
    box({...m,time:t,pass})
    warm.intensity=1.12+.74*m.valence-.48*m.loss+.11*sin(t*1.8)
@@ -151,14 +162,19 @@ export function river(){
    if(cubicle.visible){
      // The CRT sees the very same box, from beside the bird. No video plate.
      cubicle.visible=second.visible=false
-     const k=t-echo;nearBill.visible=false;pigeon.root.visible=true
+     const k=t-echo;lead.visible=true;pigeon.pose(0,0,0,k,true);nearBill.visible=false;pigeon.root.visible=true
      box({...w,time:k,pass:S(t,59.74,61.36)})
      room.visible=true
      const pos=pigeon.root.position.clone()
      pigeon.root.position.set(.04,-.03-.82*w.dip,L(1.17-.32*w.valence,.02,max(w.approach,1-S(w.since,.02,.39))))
      pigeon.root.position.x+=S(t,59.32,61.56)*1.71
-     const scan=spline([[59,-1.77,.29,-10.09,0,-.23,-11.22,61],[60.41,-.65,.24,-10.32,0,0,-12,54],[61.93,.01,.012,-11.34,0,0,-14,56],[62.9,0,0,-12.24,0,0,-19,52],[64,.66,.29,-13.18,.1,.09,-21.89,49],[65,1.19,.66,-13.75,.11,.13,-21.82,49]],t)
-     first.visible=t>59.5;first.position.z=-22
+     const scan=spline([[58,-1.87,.34,-10.44,0,.02,-10.97,56],[59.3,-1.41,.28,-10.66,0,.07,-11.25,57],[60.41,-.65,.24,-10.32,0,0,-12,54],[61.93,.01,.012,-11.34,0,0,-14,56],[62.9,0,0,-12.24,0,0,-19,52],[64,.66,.29,-13.18,.1,.09,-21.89,49],[65,1.19,.66,-13.75,.11,.13,-21.82,49]],t)
+     first.visible=t>59.5&&!exit;first.position.z=-22
+     if(exit){
+       door.material.uniforms.outlook.value=exit
+       door.position.z=Math.min(-12.18,scan[2]-1.05)
+       door.visible=true
+     }
      if(first.visible)a(0,scan[2]+22,0)
      const join=S(t,63.15,65)
      if(t>=63.2)room.visible=false
@@ -175,13 +191,14 @@ export function river(){
      scene.fog.density=L(fog,.083,S(t,61,63.6))
      warm.intensity=1.19+.9*w.valence;hopper.intensity=w.open
      r.setRenderTarget(screen);r.render(scene,observer);r.setRenderTarget(null)
-     scene.fog.density=fog;first.visible=false;first.position.z=0;motes.position.z+=22*join;
+     door.visible=false;scene.fog.density=fog;first.visible=false;first.position.z=0;motes.position.z+=22*join;
      pigeon.root.position.copy(pos);cubicle.visible=true;second.visible=t<42;room.visible=false
    }
-   finish(scene,cam,air,live,live*(blink*.58+m.loss*.37),live*m.withdraw+desk*w.withdraw,live*m.valence+desk*w.valence)
-   audio.update(t,m,w)
+   finish(scene,cam,air,live,live*(blink*.58+m.loss*.37),live*m.withdraw+desk*w.withdraw,live*m.valence+desk*w.valence,target,exit,S(t,63.54,64.9))
+   if(!target)audio.update(t,m,w)
    return [t,cam.position.toArray().map(x=>+x.toFixed(2)),r.info.render.calls,r.info.render.triangles]
  }
+ if(shared)return {draw,memory,audio}
  if(test){window.frame11=draw;window.recall11=memory;return}
  let t=0,last=0,now=0,travel=0,drag=null,rest=0,reverse=false,freeze=false
  function run(ms){

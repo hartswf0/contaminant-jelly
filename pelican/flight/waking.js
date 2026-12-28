@@ -52,9 +52,9 @@ export function waking(){
  film.update(t,v.i,v.bird)
  return film.textures[v.i]
  }
- function draw(r,u,aspect){
+ function draw(r,u,aspect,memory=null){
  if(u<.5||u>8.52)return
- uniforms.u.value=u;uniforms.aspect.value=aspect;uniforms.thought.value=image(u)
+ uniforms.u.value=u;uniforms.aspect.value=aspect;uniforms.thought.value=memory||image(u)
  if(u<4.1){
  const i=selected.bird
  const b=pool[i]??=bird(i)

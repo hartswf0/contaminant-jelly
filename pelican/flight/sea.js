@@ -18,7 +18,14 @@ export function ocean(scene){
  a=mix(a,vec3(.98,.963,.87),smoothstep(.42,.72,haze)*smoothstep(0.,.19,h)*.79);
  return a+vec3(1.,.67,.32)*(.24*pow(s,9.)+.5*pow(s,150.)+1.5*smoothstep(.99968,.99986,s));}
  `
- const dome=new T.Mesh(new T.SphereGeometry(1800,28,16),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:U,vertexShader:`varying vec3 dir;void main(){dir=position;vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position=p.xyww;}`,fragmentShader:env+`varying vec3 dir;void main(){gl_FragColor=vec4(sky(normalize(dir)),1.);}`}))
+ // The palette is authored in display space. Decode it once so direct
+ // projection and the sRGB render target in the clerk's monitor agree.
+ const output=`
+ vec3 rgb=clamp(gl_FragColor.rgb,0.,1.);
+ gl_FragColor.rgb=mix(pow((rgb+.055)/1.055,vec3(2.4)),rgb/12.92,vec3(lessThanEqual(rgb,vec3(.04045))));
+ #include <colorspace_fragment>
+ `
+ const dome=new T.Mesh(new T.SphereGeometry(1800,28,16),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:U,vertexShader:`varying vec3 dir;void main(){dir=position;vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position=p.xyww;}`,fragmentShader:env+`varying vec3 dir;void main(){gl_FragColor=vec4(sky(normalize(dir)),1.);${output}}`}))
  dome.frustumCulled=false;dome.renderOrder=-10;scene.add(dome)
  const vert=`
  uniform float clockS;
@@ -71,6 +78,7 @@ export function ocean(scene){
  float white=smoothstep(.98,1.53,pt.y)*smoothstep(.36,.75,B.z);
  col=mix(col,vec3(.94,.99,.96),clamp(wake*(.38+.85*A.a)+white*.58,0.,.98));
  gl_FragColor=vec4(mix(col,vec3(.94,.843,.73),smoothstep(.0,1.,1.-exp(-.00117*d))),1.);
+ ${output}
  }`
  const plane=new T.PlaneGeometry(2,2,228,200);plane.rotateX(-Math.PI/2)
  let att=plane.attributes.position

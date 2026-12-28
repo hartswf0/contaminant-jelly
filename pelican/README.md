@@ -1,10 +1,16 @@
 # Pelican · The Night Shift
 
-[Enter the memory](./index.html#memory) · [Dual sensorium prompt](./sensorium.md) · [Research](./notes.html) · [Office](./index.html#desk) · [Office walk](./index.html#walk) · [Airframe](./index.html#world) · [Last thought](./index.html#wake)
+[Fly the complete loop](./index.html#loop) · [Synapse](./index.html#neuron) · [From the monitor to the wing](./index.html#return) · [Enter the memory](./index.html#memory) · [Dual sensorium prompt](./sensorium.md) · [Research](./notes.html) · [Office](./index.html#desk) · [Office walk](./index.html#walk) · [Airframe](./index.html#world) · [Last thought](./index.html#wake)
+
+## A flight in two bodies
+
+The default flight is a continuous 174-second loop. The camera leaves the sea for the three-bird bay, enters an eye and follows a vesicle as it releases its contents into the synaptic cleft. After the memory and the clerk’s shift, the view travels back through the CRT to the bird, plate, diaphragm, linkage and moving wing. A fictional impact stretches into a study of pressure and light. The flooded hold gives way to the bird’s last recollection and a blink at the desk.
+
+The glass contact in the CRT image belongs to the later laboratory work. The flight is imagined. The linkage, interior of the cell and impact are expressive models. The two historical experiments never made this shared flight.
 
 ## One memory, two bodies
 
-The default route is a 65-second continuous loop. A nearby observer enters a cutaway neuron and approaches a pigeon in a chamber. Five pecks leave marks on the same key. The memory opens again in a worker’s hand. The monitor is a second camera looking into the same chamber. The journey closes by aligning its view with the opening cell.
+The [standalone study](./index.html#study) preserves the 65-second memory loop. A nearby observer enters a cutaway neuron and approaches a pigeon in a chamber. Five pecks leave marks on the same key. The memory opens again in a worker’s hand. The monitor is a second camera looking into the same chamber. The journey closes by aligning its view with the opening cell.
 
 Touch once for sound. Drag up to advance, down to return or sideways to look. During the first-person pecks or clicks, tap for grain or hold for half a second and release to remove it. An intervention replaces a nearby contact or adds one in the gap. The worker encounters the same sequence 30 seconds after the pigeon. Revisiting a moment preserves the changes until reload. The arrow keys move, Space pauses and Enter or Shift+Enter gives or takes grain.
 

@@ -70,5 +70,45 @@ export function foley(){
    }
    last=t
  }
- return {start,update}
+ // The outer clock has its own room tone and transient cues. Seeking
+ // across a chapter must not fire all the missed sounds at once.
+ function outside(t,previous){
+   if(!ac||ac.state!=='running')return
+   const n=ac.currentTime
+   const cabin=(t>9&&t<21)||(t>92&&t<109)
+   const inner=t>21&&t<30
+   const inside=t>148&&t<164.5
+   const q=inner?.16:inside?.64:cabin?.35:.95
+   const low=t>=133&&t<143
+   air.gain.setTargetAtTime((low?.12:.23*q)*(.88+.11*Math.sin(t*1.74)),n,.14)
+   filter.frequency.setTargetAtTime(low?124:190+q*365+40*Math.cos(t*3),n,.13)
+   hiss.gain.setTargetAtTime(.005+(low?.001:.032*q),n,.13)
+   roomTone.gain.setTargetAtTime(inner?.009:cabin||inside?.027:.015,n,.15)
+   if(t-previous>.19||t<=previous)return
+   const cross=u=>previous<u&&t>=u
+   if(cross(24.05)){
+     hit(0,322,.47,.29,2,.09)
+     for(let j=0;j<19;j++)hit(.06+.086*j,1134+557*Math.sin(j*7),.113,.061,1.8,.37*Math.sin(j*4))
+   }
+   if(cross(99)||cross(104.8)||cross(108.4)||cross(115.95)){
+     const a=t>110?.38:-.24
+     hit(0,1422,.09,.35,2,a);hit(.024,432,.21,.09,1.5,a,true)
+     hit(.058,239,.24,.31,.67,a);hit(.13,2035,.63,.09,4,a)
+   }
+   if(cross(132.1)){hit(0,111,.7,.36,1,0,true);hit(.012,1649,.25,.38,1,.08)}
+   if(cross(143.2)){
+     hit(0,69,2.35,.43,0,0,true);hit(0,293,2.28,.96,.42,-.09)
+     hit(.02,3417,.6,.56,.47,.2);hit(.37,122,3.21,.54,.78,.08)
+     for(let j=0;j<10;j++)hit(.29+.117*j,700+j*166,.39,.21,2.4,.8*Math.cos(j))
+   }
+   if(inside&&Math.floor(t*.8)!==Math.floor(previous*.8)){
+     hit(0,1213,.18,.21,2.1,-.4);hit(.113,540,.48,.09,3.1,.37)
+   }
+ }
+ function plate(i){
+   if(!ac||ac.state!=='running')return
+   hit(0,1270+130*i,.088,.24,2,(i-1)*.44)
+   hit(.019,408+i*87,.065,.046,1,(i-1)*.44,true)
+ }
+ return {start,update,outside,plate}
 }
