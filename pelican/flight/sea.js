@@ -1,0 +1,90 @@
+import * as T from 'three'
+export function ocean(scene){
+ let seed=473;const n=256,arr=new Uint8Array(n*n*4)
+ for(let j=0;j<arr.length;j++)arr[j]=255*((seed=seed*16807%2147483647)/2147483647)
+ const tex=new T.DataTexture(arr,n,n);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipMapLinearFilter;tex.generateMipmaps=true;tex.needsUpdate=true
+ const U={shipInv:{value:new T.Matrix4},clockS:{value:0},hull:{value:new T.Vector2},noiseMap:{value:tex}}
+ const env=`
+ uniform float clockS;
+ uniform sampler2D noiseMap;
+ const vec3 sun=vec3(-.76,.325,-.56);
+ vec3 sky(vec3 d){
+ float h=max(0.,d.y);
+ vec3 a=mix(vec3(.98,.846,.666),vec3(.29,.56,.74),smoothstep(-.03,.45,pow(h,.76)));
+ a=mix(a,vec3(.08,.25,.41),smoothstep(.25,1.,h));
+ vec2 q=d.xz/(h+.048)*.09+clockS*.00045;
+ float haze=texture2D(noiseMap,q*.062).x*.55+texture2D(noiseMap,q*.12).y*.26+texture2D(noiseMap,q*.32).x*.13+texture2D(noiseMap,q*.79).z*.06;
+ float s=max(0.,dot(d,sun));
+ a=mix(a,vec3(.98,.963,.87),smoothstep(.42,.72,haze)*smoothstep(0.,.19,h)*.79);
+ return a+vec3(1.,.67,.32)*(.24*pow(s,9.)+.5*pow(s,150.)+1.5*smoothstep(.99968,.99986,s));}
+ `
+ const dome=new T.Mesh(new T.SphereGeometry(1800,28,16),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:U,vertexShader:`varying vec3 dir;void main(){dir=position;vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position=p.xyww;}`,fragmentShader:env+`varying vec3 dir;void main(){gl_FragColor=vec4(sky(normalize(dir)),1.);}`}))
+ dome.frustumCulled=false;dome.renderOrder=-10;scene.add(dome)
+ const vert=`
+ uniform float clockS;
+ varying vec3 pt;
+ varying vec2 slope;
+ void main(){
+ vec3 p=position;float t=clockS;
+ vec2 q=p.xz+vec2(5.8*t,4.6*t);
+ vec3 a=vec3(dot(q,vec2(.107,.169))-t*1.31,dot(q,vec2(.084,-.247))-t*1.6,dot(q,vec2(.47,.214))-t*2.05);
+ vec3 amp=vec3(.78,.32,.21);
+ p.y+=dot(sin(a),amp);
+ vec3 w=cos(a)*amp;
+ slope=vec2(dot(w,vec3(.107,.084,.47)),dot(w,vec3(.169,-.247,.214)));
+ pt=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`
+ const frag=env+`
+ varying vec3 pt;
+ varying vec2 slope;
+ uniform vec2 hull;uniform mat4 shipInv;
+ void main(){
+ vec3 inside=(shipInv*vec4(pt,1.)).xyz;
+ if(inside.x>7.7&&inside.x<24.4&&abs(inside.z)<6.96)discard;
+ vec3 v=cameraPosition-pt;float d=length(v);v/=d;float t=clockS;
+ vec2 q=pt.xz;
+ vec2 r=(q-hull);float x=r.y,z=abs(r.x),behind=max(0.,52.-x);
+ q+=vec2(5.8*t,4.6*t);vec2 u=vec2(q.x*.93+.52*q.y,q.y-.35*q.x);
+ vec4 A=texture2D(noiseMap,(u+vec2(t*.87,t*1.8))*.024);
+ vec4 B=texture2D(noiseMap,(u*vec2(1.,2.6)-t*1.21)*.0073);
+ vec4 C=texture2D(noiseMap,(u-vec2(t,-t)*2.)*.00213);
+ vec2 b=(A.rg-.5)*.196+(B.rg-.5)*.164+(C.rb-.5)*.087;
+ vec3 N=normalize(vec3(b.x-slope.x,1.,b.y-slope.y));
+ vec3 reflected=reflect(-v,N);
+ float glitter=pow(max(0.,dot(normalize(v+sun),N)),165.);
+ float face=clamp(dot(v,N),0.,1.);
+ float rim=pow(1.-face,3.);
+ float shade=.44+.45*dot(N,sun)+.09*pt.y;
+ vec3 col=mix(vec3(.016,.112,.161),vec3(.073,.429,.484),clamp(shade,0.,1.));
+ col=mix(col,vec3(.64,.815,.85),rim*.67)+vec3(1.,.854,.639)*glitter*.83;
+ float wake=0.;
+ if(x<55.&&z<120.){
+ float n=C.z*.6+B.b*.25+A.b*.15;
+ float w=min(7.,.31*behind)+.163*behind;
+ float crest=abs(z-w+(n-.5)*min(24.,behind*.21));
+ wake=(1.-smoothstep(.4,3.+behind*.034,crest))*(.54+.95*n);
+ wake+=smoothstep(36.,61.,-x)*(1.-smoothstep(0.,6.+behind*.045,z))*(n+.23);
+ wake*=smoothstep(0.,5.,behind)*(1.-smoothstep(95.,330.,behind));
+ float seam=abs(z-min(7.3,.33*behind));
+ float nearShip=(1.-smoothstep(48.,54.,abs(x)));
+ wake+=nearShip*(1.-smoothstep(.15,1.95,seam))*(n+.56);
+ col*=1.-.61*nearShip*(1.-smoothstep(7.,16.+n*5.,z));}
+ float white=smoothstep(.98,1.53,pt.y)*smoothstep(.36,.75,B.z);
+ col=mix(col,vec3(.94,.99,.96),clamp(wake*(.38+.85*A.a)+white*.58,0.,.98));
+ gl_FragColor=vec4(mix(col,vec3(.94,.843,.73),smoothstep(.0,1.,1.-exp(-.00117*d))),1.);
+ }`
+ const plane=new T.PlaneGeometry(2,2,228,200);plane.rotateX(-Math.PI/2)
+ let att=plane.attributes.position
+ for(let j=0;j<att.count;j++){
+ const u=att.getX(j),v=att.getZ(j)
+ att.setXYZ(j,-90+u*(255+2350*u**6),-44,v*(188+2380*v**6))
+ }
+ let water=new T.Mesh(plane,new T.ShaderMaterial({uniforms:U,vertexShader:vert,fragmentShader:frag,side:T.DoubleSide}))
+ water.frustumCulled=false;scene.add(water)
+ return (t,ship)=>{
+ U.clockS.value=t;const x=-219+8*Math.sin(t*.081),z=-135+23*Math.sin(t*.099)
+ U.hull.value.set(x,z)
+ ship.position.set(x,-44+.44*Math.sin(.107*(x+5.8*t)+.169*(z+4.6*t)-t*1.31)+.16*Math.sin(.084*(x+5.8*t)-.247*(z+4.6*t)-t*1.6),z)
+ ship.rotation.set(.044*Math.sin(t*1.3),-Math.PI/2,.013*Math.cos(t*1.03), 'YXZ')
+ ship.updateMatrixWorld(true);U.shipInv.value.copy(ship.matrixWorld).invert()
+ }
+}

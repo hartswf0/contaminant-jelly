@@ -1,0 +1,191 @@
+import * as T from 'three'
+import {V,group,mesh,pi,paint} from './model.js'
+import {hold} from './hold.js'
+const sat=t=>Math.min(1,Math.max(0,t)),S=t=>(t=sat(t),t*t*(3-2*t))
+export const contact=10.1,hitTime=21.2,finish=37.5
+// Stretch only the on-screen instant. Freeze exterior translation during the dive.
+export function outside(t){
+ if(t<=6.7)return t
+ if(t<7.8){const u=(t-6.7)/1.1;return 6.7+u*(1.1+.618*u-.752*u*u)}
+ if(t<contact)return 7.666+.033999*S((t-7.8)/2.3)
+ if(t<hitTime)return 7.699999
+ return 7.7+(t-hitTime)
+}
+// A reversible film cue. All poses are keyed to the same clock in the ship's space.
+export function finale(boat,plane,cam){
+ const cabin=hold(boat)
+ const {skin,edge}=boat.userData
+ const root=group(boat,15,3,-7.24)
+ let seed=7731
+ const rand=()=> (seed=seed*16807%2147483647)/2147483647
+ const geom=new T.BufferGeometry(),verts=[],cols=[]
+ const tri=(a,b,c,k)=>{verts.push(...a,...b,...c);cols.push(k,k*.74,k*.58,.012,.012,.012,.028,.024,.023)}
+ for(let i=0;i<edge.length;i++){
+ let a=edge[i],b=edge[(i+1)%edge.length]
+ let x=a.x-15,y=a.y-3
+ let u=b.x-15,v=b.y-3
+ const A=[x,y,.03-y*.047],B=[u,v,.03-v*.047],C=[x*(.84+.18*rand()),y*(.88+.14*rand()),-.10-.49*rand()]
+ tri(A,B,C,.26);const mid=1.03+.35*rand()
+ tri(B,[u*mid,v*(1.01+.12*rand()),-.10-v*.042],A,.055)
+ tri([u*mid,v*1.08,-.10-v*.042],A,[x*1.16,y*1.09,-.1-y*.042],.025)
+ tri(A,C,[x*.99,y,.38],.46)
+ }
+ geom.setAttribute('position',new T.Float32BufferAttribute(verts,3));geom.setAttribute('color',new T.Float32BufferAttribute(cols,3))
+ mesh(root,geom,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}))
+ // Turbulent luminous lobes cool independently into a rolling plume.
+ const size=192,pix=new Uint8Array(size*size*4),grid=Array.from({length:65536},rand)
+ const at=(x,y)=>grid[(x&255)+256*(y&255)]
+ function noise(x,y){
+ let i=Math.floor(x),j=Math.floor(y),u=S(x-i),v=S(y-j)
+ return (1-v)*((1-u)*at(i,j)+u*at(i+1,j))+v*((1-u)*at(i,j+1)+u*at(i+1,j+1))
+ }
+ for(let j=0,n=0;j<size;j++)for(let i=0;i<size;i++){
+ let a=i/size*2-1,b=j/size*2-1,f=0
+ for(let k=2;k<100;k*=2)f+=(noise(a*k+13,b*k+4)-.5)*Math.pow(k,-.63)
+ let r=Math.hypot(a,b)+f*.33,c=sat(.88-.36*r+.22*b+.66*f)*255
+ pix[n++]=c;pix[n++]=c;pix[n++]=c;pix[n++]=255*S((.93-r)*3.2)*sat(.82+f)
+ }
+ const map=new T.DataTexture(pix,size,size);map.magFilter=map.minFilter=T.LinearFilter;map.needsUpdate=true
+ let clouds=Array.from({length:60},(_,i)=>{
+ const m=new T.SpriteMaterial({map,depthWrite:false,rotation:rand()*pi*2})
+ const o=new T.Sprite(m);root.add(o)
+ const hot=i<32,th=rand()*pi*2,r=rand()**.5
+ return {m,o,hot,delay:i===0?0:hot?rand()*.47:rand()*1.1,life:hot?.91+rand()*1.24:5+rand()*7,sz:hot?4+rand()*6:7+rand()*10,x:Math.sin(th)*r*6,y:Math.cos(th)*r*5,z:rand()*4.7,spin:rand()-.5}
+ })
+ const fire=new T.Color(0xff9e21),ash=new T.Color(0x241d1b),red=new T.Color(0xec4115)
+ const flash=new T.Sprite(new T.SpriteMaterial({map,color:0xffe6ac,blending:T.AdditiveBlending,depthWrite:false}))
+ root.add(flash);flash.position.z=-6.2;flash.renderOrder=8
+ const core=Array.from({length:23},(_,i)=>{
+ const q=flash.clone();q.material=flash.material.clone();root.add(q)
+ const t=rand()*pi*2
+ return {q,delay:rand()*.6,u:Math.cos(t)*rand(),v:Math.sin(t)*rand(),size:1.4+4.9*rand()}
+ })
+ const count=240,sparks=new T.BufferGeometry(),lines=new T.BufferAttribute(new Float32Array(count*6),3),rgb=new T.BufferAttribute(new Float32Array(count*6),3)
+ sparks.setAttribute('position',lines);sparks.setAttribute('color',rgb)
+ const embers=new T.LineSegments(sparks,new T.LineBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
+ embers.frustumCulled=false;root.add(embers)
+ const frag=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial({color:0x443934}),54)
+ root.add(frag);frag.frustumCulled=false
+ const velocities=Array.from({length:count},()=>V((rand()-.5)*30,rand()*20-5,-rand()*14))
+ const heatSpot=new T.PointLight(0xff8c28,0,1.5,1.45)
+ boat.add(heatSpot)
+ const hit=group(boat)
+ const ripple=mesh(hit,new T.TorusGeometry(1,.012,5,84),new T.MeshBasicMaterial({transparent:true,depthWrite:false,color:0xffc56a}))
+ const bloom=paint(128,128,g=>{
+ let a=g.createRadialGradient(64,64,0,64,64,64)
+ for(let [r,c] of [[0,1],[.065,.92],[.2,.46],[.5,.15],[1,0]])a.addColorStop(r,'rgba(255,255,255,'+c+')')
+ g.fillStyle=a;g.fillRect(0,0,128,128)})
+ const star=new T.Sprite(new T.SpriteMaterial({map:bloom,color:0xffb048,blending:T.AdditiveBlending,depthTest:false,depthWrite:false}))
+ star.renderOrder=30;hit.add(star)
+ const obj=new T.Object3D
+ function fx(a){
+ skin.visible=a<0;root.visible=a>=0;plane.visible=a<0
+ cabin(a)
+ if(a<0)return
+ for(let {q,delay,u,v,size} of core){
+ const f=(a-delay)/1.45
+ q.visible=f>0&&f<1
+ if(q.visible){
+ const scale=S(f*3.4)
+ q.position.set(u*6*scale+1.3,scale*(v*4+1.9)+f,-5-1.5*scale)
+ q.scale.setScalar(size*scale)
+ q.material.opacity=.92*(1-S((f-.37)/.63));q.material.rotation=u*2+f
+ q.material.color.setHex(0xfff286).lerp(red,S(f*1.65))
+ }
+ }
+ flash.visible=a<.8;flash.scale.setScalar(4+17*S(a/.24));flash.material.opacity=1-S((a-.09)/.71)
+ for(let {o,m,hot,delay,life,sz,x,y,z,spin} of clouds){
+ const f=(a-delay)/life
+ o.visible=f>=0&&f<1
+ if(!o.visible)continue
+ const r=1-Math.exp(-7*f),b=r*(hot?1:.69)
+ o.position.set(x*b-(hot?.5:8)*f,y*b+f*(hot?4:28)+r*(hot?1.4:4),-z*b-(hot?2:.15)-f*2)
+ o.scale.setScalar(sz*(.08+.83*r+.52*f))
+ m.color.setHex(0xffffe2)
+ if(hot)m.color.lerp(fire,S(f*4)).lerp(red,S((f-.22)*2.6)).lerp(ash,S((f-.42)*2))
+ else m.color.setHex(0x312a26).lerp(new T.Color(0x88817b),f)
+ m.rotation=spin*(6+a*.69)
+ m.opacity=(1-S((f-.51)*2.05))*(hot?1:.83)*S(f*35)
+ }
+ embers.visible=a<3.6;frag.visible=a<4.6
+ if(a<4.6)velocities.forEach((v,i)=>{
+ const d=a*(.76+.24*Math.cos(i)),u=Math.max(0,d-.05*(1+Math.sin(i)))
+ for(let j=0;j<2;j++){
+ let t=j?d:u,l=(j?1:.32)*(1-S((t-.35)/1.7))
+ lines.setXYZ(2*i+j,t*v.x,t*v.y-6*t*t,t*v.z)
+ rgb.setXYZ(2*i+j,l,l*(.36+.21*Math.cos(i)),.045*l)
+ }
+ if(i<frag.count){
+ obj.position.set(d*v.x*.61,d*v.y*.73-5*d*d,d*v.z*.7)
+ obj.rotation.set(d*i,d*(i%9),d*5)
+ obj.scale.set(.1+.28*(i%4)/4,.045,.19+.037*(i%8))
+ obj.updateMatrix();frag.setMatrixAt(i,obj.matrix)
+ }
+ })
+ lines.needsUpdate=rgb.needsUpdate=frag.instanceMatrix.needsUpdate=true
+ }
+ function pose(time,drift){
+ const clock=outside(time)
+ boat.updateMatrixWorld(true)
+ const a=clock-7.7
+ fx(a+drift)
+ hit.visible=false;heatSpot.intensity=0
+ if(clock<=0)return
+ const u=sat(clock/7.7),f=u*u*(1.55-.55*u)
+ const dest=boat.localToWorld(V(15,3,-8.90))
+ plane.position.lerp(dest,f)
+ plane.rotation.y+=(-.48-plane.rotation.y)*S(u*3)
+ plane.rotation.z+=(.165-plane.rotation.z)*S(u*3)
+ plane.rotation.x+=.29*Math.sin(2*pi*u)*Math.sin(pi*u)
+ plane.updateMatrixWorld(true)
+ }
+ function camera(time,aspect,yaw,pitch,zoom){
+ const clock=outside(time)
+ if(clock<=0)return
+ const a=clock-7.7,port=sat((1.12-aspect)/.64),rel=(...v)=>boat.localToWorld(V(...v))
+ const follow=S(clock/3.6),stay=S((clock-5.93)/1.77)
+ const p=cam.position.clone()
+ const m=plane.position.clone()
+ const dx=1+port*.52
+ p.lerp(m.clone().add(V(7*dx,2.66*dx,1.45*dx)),follow)
+ const end=rel(33+port*5,10+port*3,-35-port*13)
+ // Drift into the passing broadside before the impact.
+ p.lerp(end.sub(rel(15,3,-8.97)).add(m),stay)
+ const arrive=S((a-2.88)/5.5)
+ p.lerp(rel(15,3,-11.9),arrive)
+ const enter=S((a-8.38)/5.02)
+ p.lerp(rel(15,2.76,3.42),enter)
+ const focus=m.clone().lerp(rel(15,4.2,-7.25),S((a+.27)/.73))
+ focus.lerp(rel(15,2.84,-5.6),arrive).lerp(rel(15,2.62,6.75),enter)
+ const shake=a<0?0:Math.exp(-2*a)
+ p.y+=.54*shake*Math.sin(52*a)
+ p.z+=.39*shake*Math.sin(45*a)
+ // Settle alongside the glass rim at the contact patch.
+ const close=S((time-6.68)/3.21)*(1-S((time-11.68)/5.5))
+ const tip=plane.localToWorld(V(-1.77,.071,.214))
+ const anchor=boat.worldToLocal(tip.clone())
+ const d=time-contact
+ if(d>0&&d<1.47){
+ hit.visible=true;hit.position.copy(anchor)
+ const f=S(d/.15)*(1-S((d-.86)/.55))
+ star.scale.setScalar(.06+.74*S(d/1.2)+.28*Math.exp(-6*d))
+ star.material.opacity=f
+ heatSpot.position.copy(anchor).add(V(.117,0,-.116));heatSpot.intensity=f*1.73
+ ripple.position.z=-7.25-anchor.z-.046*(anchor.y-3)
+ ripple.rotation.x=-.045;ripple.scale.setScalar(.015+.85*d)
+ ripple.material.opacity=f*(1-S(d/.93))
+ }
+ const dolly=1-Math.pow(1-close,2.6)
+ const alongside=rel(anchor.x+1.27,anchor.y+.36,anchor.z-.27)
+ p.lerp(alongside,dolly)
+ focus.lerp(tip,close)
+ const original=cam.quaternion.clone()
+ cam.position.copy(p);cam.lookAt(focus)
+ cam.quaternion.copy(original.slerp(cam.quaternion,S(clock/.8)))
+ const wt=S(clock/.84)
+ cam.rotateY(-yaw*wt+S((a-13.4)/2.9)*pi*.91);cam.rotateX(pitch*wt)
+ cam.fov=T.MathUtils.clamp((cam.fov+8*follow+19*arrive)*zoom,23,98)
+ cam.near=.009;cam.updateProjectionMatrix();cam.updateMatrixWorld(true)
+ }
+ return {pose,camera,root}
+}

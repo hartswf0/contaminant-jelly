@@ -1,0 +1,131 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>Pelican • Memory Swim</title><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;background:#193443;color:white;font:500 14px system-ui;overflow:hidden;user-select:none;touch-action:none}canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;outline:none}canvas:active{cursor:grabbing}
+header,footer,nav,aside,#loading{position:fixed;display:flex;align-items:center;gap:6px}
+header{top:max(18px,env(safe-area-inset-top));left:3vw;right:3vw;justify-content:space-between;pointer-events:none}
+.brand{letter-spacing:.19em;font-weight:850;display:flex;align-items:center;gap:11px;text-shadow:0 1px 5px #10171a85}
+.brand svg{width:34px;height:34px;fill:none;stroke:white;stroke-width:1.7;filter:drop-shadow(0 2px 4px #112e4099)}
+button,a{color:inherit;cursor:pointer;padding:0;border:none;min-width:44px;height:44px;display:inline-flex;justify-content:center;align-items:center;gap:6px;background:none;font:inherit;font-weight:650;border-radius:100px;pointer-events:auto;white-space:nowrap}
+button:hover,a:hover{background:#ffffff26}button:active{transform:scale(.94)}button:focus-visible,a:focus-visible{outline:2px solid #ffca66}svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+nav{position:static}.bar{padding:4px;border:1px solid #ffffff2e;border-radius:40px;background:#0c191fea;box-shadow:0 6px 24px #0002;gap:1px}
+footer{bottom:max(21px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);flex-direction:column;gap:12px}
+footer button{padding:0 14px}
+button[aria-pressed=true],button[aria-current=true]{color:#162022;background:#ffcd72}
+#caption{font-size:12px;letter-spacing:.08em;text-transform:uppercase;text-shadow:0 1px 5px #0f2130,0 0 12px #0f2130;font-weight:750}
+aside{bottom:max(22px,env(safe-area-inset-bottom));left:3vw;gap:5px}
+#ride{background:#f9f7f0;color:#12202a;padding:0 17px;box-shadow:0 2px 12px #10101029}#ride[aria-pressed=true]{background:#ffcd72}
+#loading{inset:0;justify-content:center;pointer-events:none;background:radial-gradient(#36606e,#192e38);letter-spacing:.06em;z-index:10}
+[hidden]{display:none!important}
+dialog{width:min(415px,90vw);border:1px solid #ffffff33;border-radius:17px;background:#102128;color:#f5f4ec;padding:24px;font-size:16px;line-height:1.48}dialog h2{font:normal 30px Georgia;margin:9px 0}dialog a{font-size:14px;display:flex;color:#ffcd72}dialog button{float:right}
+dialog::backdrop{background:#00172188}
+@media(max-width:970px){aside{bottom:auto;top:max(82px,calc(env(safe-area-inset-top) + 63px))}#ride{height:41px;font-size:13px;padding:0 13px}footer button{padding:0 12px}}
+@media(max-width:650px){.brand{font-size:12px;gap:6px}.brand svg{width:26px;height:26px}footer{width:97%;bottom:max(14px,env(safe-area-inset-bottom))}footer nav{width:100%;justify-content:space-between}footer button{padding:0;flex:1;font-size:clamp(10px,3vw,12px);min-width:0}header .bar{padding:2px}header{left:3%;right:3%}header button{min-width:41px}#caption{font-size:10px}}
+@media(max-height:500px){header{top:8px;left:12px;right:12px}aside{top:9px;left:26%}footer{bottom:8px}#caption{display:none}.brand{font-size:12px}button{height:39px}.bar{padding:2px}}
+aside{top:max(82px,calc(env(safe-area-inset-top) + 63px));bottom:auto}
+aside button,#reels,#rail{background:#0c191fea;box-shadow:0 3px 12px #02122233;border:1px solid #ffffff31;padding:0 15px}
+#rail{border-radius:24px;height:37px;display:flex;align-items:center;gap:9px;font-size:11px;letter-spacing:.08em}
+#timeline{width:min(51vw,445px);height:31px;accent-color:#ffcd72;touch-action:none}
+#reels{border-radius:32px;display:flex;align-items:center;padding:0 4px}
+#reels button{height:39px}#reels span{font-size:12px;min-width:95px;text-align:center}
+#about{max-height:85dvh;overflow:auto;touch-action:pan-y}#about p{font-size:14px}
+#about a{min-height:40px;height:auto}
+#library{padding:0 10px;font-size:12px}
+@media(max-height:500px){aside{left:5px;top:58px;gap:3px;flex-direction:column}aside button,#ride{height:36px;padding:0 9px;font-size:11px}}
+#stops{transition:opacity .28s}
+#stops[data-pov=true]:not(:hover):not(:focus-within){opacity:.13}
+footer:has(#reels:not([hidden])){top:max(18px,env(safe-area-inset-top));bottom:auto}
+footer:has(#reels:not([hidden])) #stops,footer:has(#reels:not([hidden])) #caption{display:none}
+@media(max-width:720px){footer:has(#reels:not([hidden])){top:max(139px,calc(env(safe-area-inset-top) + 121px))}}
+@media(max-height:500px){footer:has(#reels:not([hidden])){top:60px;left:auto;right:10px;width:auto;transform:none}}
+#keeps{position:fixed;bottom:max(17px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:3px;align-items:center;padding:4px 7px;border:1px solid #f9b67254;border-radius:32px;background:#100f12df;white-space:nowrap;max-width:98vw}
+#keeps button{font-size:13px;min-width:37px;padding:0 10px}
+#keeps #catch{color:#181312;background:#ffce81;min-width:70px}
+#keeps #undo{font-size:19px;padding:0}
+#keeps input{width:min(29vw,260px);margin:0 8px;accent-color:#ffca79;touch-action:none}
+#keeps button:disabled{opacity:.6}
+body:has(#reels:not([hidden])) aside #memory{display:none}
+#reels #enter{font-size:12px;padding:0 9px;color:#ffcd72}
+@media(max-width:610px){
+ #keeps{gap:0;width:min(96vw,415px);justify-content:space-between;padding:3px}
+ #keeps button{padding:0 7px;font-size:12px}
+ #keeps input{min-width:35px;flex:1;margin:0 5px}
+ footer:has(#reels:not([hidden])){top:max(79px,calc(env(safe-area-inset-top) + 61px))}
+ body:has(#reels:not([hidden])) aside{top:max(19px,env(safe-area-inset-top));left:3vw}
+ body:has(#reels:not([hidden])) .brand{visibility:hidden}
+ body:has(#reels:not([hidden])) #impact{display:none}
+}
+@media(max-height:500px){#keeps{bottom:5px}#keeps button{height:35px}}
+body:has(#reels:not([hidden])) .brand,body:has(#reels:not([hidden])) #impact,body:has(#reels:not([hidden])) #memory{visibility:hidden;display:none}
+body:has(#reels:not([hidden])) header{justify-content:flex-end}
+body:has(#reels:not([hidden])) aside{top:max(16px,env(safe-area-inset-top));left:14px;flex-direction:row}
+body:has(#reels:not([hidden])) #ride{color:#fff;background:#0e1219dc;border:1px solid #ffffff42;height:44px;padding:0 14px}
+footer:has(#reels:not([hidden])){width:auto;top:max(16px,env(safe-area-inset-top));left:50%;right:auto;transform:translateX(-50%)}
+#reels,#flock,#keeps{background:#0b0e14e8;box-shadow:0 4px 20px #0005;border:1px solid #ffffff34}
+#reels button,#reels #enter{height:42px;padding:0 9px;min-width:40px;flex:none}
+#reels span{font-weight:600;min-width:80px}
+#flock{border-radius:28px;display:flex;position:fixed;top:max(16px,env(safe-area-inset-top));left:118px;padding:1px}
+#flock button{height:40px;min-width:45px;font-size:12px;gap:4px}
+#flock i{display:block;border-radius:50%;width:16px;height:16px;background:radial-gradient(circle at 35% 35%,white 0 7%,transparent 9%),radial-gradient(#050608 30%,#f3a847 33% 52%,#b5b5b8 55%)}
+#bird1 i{filter:hue-rotate(155deg)}
+#bird2 i{filter:hue-rotate(-30deg)}
+#keeps{gap:5px;width:max-content;justify-content:center;padding:5px;bottom:max(15px,env(safe-area-inset-bottom))}
+#keeps #catch{order:-1;min-width:102px;font-size:15px}
+#keeps #edit{min-width:95px;background:#ffffff15}
+#keeps #undo{min-width:43px}
+#tape,#swimtip{position:absolute;bottom:calc(100% + 10px);width:min(360px,89vw);display:flex;align-items:center;gap:10px;text-shadow:0 1px 4px #000,0 0 9px black;pointer-events:none}
+#railFilm{position:relative;height:5px;border-radius:5px;flex:1;background:#fff4;box-shadow:0 0 6px #0008}
+#railFilm i,#railFilm b{position:absolute;height:11px;background:white;width:1px;left:33.33%;top:-3px}#railFilm b{left:66.66%}
+#trace{background:#ffcd72;border-radius:inherit;height:100%;width:0}
+#clockText{font:600 12px ui-monospace,monospace}
+#swimtip{bottom:calc(100% + 39px);justify-content:center;font-size:13px;font-weight:650;transition:opacity .45s}
+@media(max-width:885px){
+ #flock{left:50%;transform:translateX(-50%);top:max(72px,calc(env(safe-area-inset-top) + 54px))}
+ footer:has(#reels:not([hidden])){top:max(126px,calc(env(safe-area-inset-top) + 108px))}
+}
+@media(max-width:560px){
+ body:has(#reels:not([hidden])) #pause,body:has(#reels:not([hidden])) #slow{display:none}
+ #flock{top:max(19px,env(safe-area-inset-top))}
+ #flock button{min-width:40px}
+ body:has(#reels:not([hidden])) #ride{padding:0 11px}
+ footer:has(#reels:not([hidden])){top:max(73px,calc(env(safe-area-inset-top) + 55px))}
+}
+@media(max-height:500px) and (min-width:561px){
+ #flock{top:12px;left:97px;transform:none}
+ footer:has(#reels:not([hidden])){top:63px}
+ #keeps{bottom:8px}
+ #swimtip{display:none}
+}
+#reels #wake{color:#ffdf9a;border-left:1px solid #ffffff36;border-radius:0 24px 24px 0;font-size:12px}
+body:has(#rail[data-blink=true]) #stops{display:none}
+body:has(#rail[data-blink=true]) :is(header,aside,footer):not(:hover):not(:focus-within){opacity:.1}
+body:has(#rail[data-blink=true]) :is(header,aside,footer){transition:opacity .35s}
+@media(min-width:886px) and (max-width:965px){#flock{left:95px}}
+@media(max-width:360px){#flock{left:47%}#flock button{min-width:37px}header button{min-width:37px}}
+</style></head>
+<body>
+<canvas id="stage" tabindex="0" aria-label="Drag to fly around Pelican. Pinch to move closer. Select a bird, wing, or ship."></canvas>
+<header><div class="brand"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14"/><circle cx="10.5" cy="12.5" r="4"/><circle cx="21.5" cy="12.5" r="4"/><circle cx="16" cy="22" r="4"/></svg>PELICAN</div><nav class="bar"><button id="sound" aria-label="Sound" title="Sound"></button><button id="slow" aria-label="Quarter speed" title="Quarter speed">¼×</button><button id="pause" aria-label="Pause" title="Pause"></button><button id="info" aria-label="About this reconstruction"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.8v.2"/></svg></button></nav></header>
+<aside><button id="ride"></button><button id="memory">Swim</button><button id="impact">Impact</button></aside>
+<footer><div id="rail" hidden><span id="phase">Flight</span><input aria-label="Flight through impact and into the hold" type="range" min="0" max="37.5" value="0" step=".01" id="timeline"></div>
+<div id="reels" hidden><button aria-label="Previous film" id="prevFilm">◀</button><span id="reelName"></span><button aria-label="Next film" id="nextFilm">▶</button><button hidden id="enter">Enter</button><button id="wake" hidden>Wake</button><button id="library" hidden>Archive ↗</button></div><div id="caption">Ride through the eye</div>
+<nav class="bar" id="stops" aria-label="Camera"><button>Fly</button><button>Birds</button><button>Eye</button><button>Brain</button><button>Desk</button><button>Relay</button><button>Wing</button><button>Ship</button></nav></footer>
+<div id="flock" hidden aria-label="Eyes">
+<button id="bird0" title="Silver"><i></i>1</button><button id="bird1" title="Slate"><i></i>2</button><button id="bird2" title="Amber"><i></i>3</button>
+</div>
+<div hidden id="keeps">
+<div id="swimtip">Hold to swim · Drag down to reverse</div>
+<div id="tape"><span id="clockText">00.00</span><div id="railFilm"><div id="trace"></div><i></i><b></b></div></div>
+<button id="edit">My film</button><button hidden id="motor" aria-label="Pause film">Ⅱ</button><input type="range" hidden id="exposure" min="0" max="143" value="0" step="1" aria-label="Film frame"><button id="catch">Catch</button><button hidden id="recall">Recall</button><button id="undo" aria-label="Remove last catch" title="Remove last catch">↶</button></div>
+<dialog id="about"><button onclick="this.parentElement.close()" aria-label="Close">✕</button><h2>Memory Swim</h2>
+<p>Hold on the image to swim. Aim higher for speed, left or right to steer. Drag down to reverse. Release to freeze the film. Use W, A, S, D or arrow keys on a keyboard. Tap an eye to switch pigeons. Each pigeon remembers all three scenes.</p>
+<p>Catch keeps the moment where you stopped. My film lets you rearrange shots, change their duration, play the reel and save a silent movie. Use ↶ to undo the last catch. Your selection stays in this browser when storage is available.</p>
+<p>Wake follows the last shot in My film through the flash and into the office. Click the amber mouse to repeat the shift. Impact follows the ship instead.</p><p>Drag to orbit. Pinch or scroll to move closer. Tap a bird to ride beside its beak. Tap Birds twice to go inside. Ride through the pupil. Click the amber mouse button to follow the signal back. Use W and S to fly along the neural path.</p>
+<p>Swim puts you behind the beak in three animated memories. Impact slows the instant of contact and follows the flash into the cargo hold. The fuze and molecular wave are artistic metaphors for a fictional event. Drag the strip to rewind or tap Resume. A single bright flash accompanies the blast.</p>
+<p>A peck jarred the glass against four valves. Unequal air pressure moved a diaphragm, signaling a powered servo. Amber marks the path through this cutaway.</p>
+<p>Skinner’s team demonstrated the apparatus on a simulator. The flight and exposed wing hardware are illustrative. The neural passage and office are imaginary. The click triggers a choreographed return.</p>
+<a href="https://www.bfskinner.org/project-pigeon/" target="_blank" rel="noopener">Project Pigeon · Archival film ↗</a>
+<a href="https://www.youtube.com/watch?v=-GdmfDuzQvM" target="_blank" rel="noopener">BBC · Julie Vargas interview ↗</a>
+<a href="https://www.bfskinner.org/shaping-a-turn/" target="_blank" rel="noopener">Skinner · Shaping a Turn ↗</a>
+<a href="https://www.bfskinner.org/problem-solving-in-the-pigeon/" target="_blank" rel="noopener">Problem Solving in the Pigeon ↗</a>
+<a href="https://www.bfskinner.org/newtestsite/wp-content/uploads/2014/02/Pigeons-in-a-Pelican-pt1.pdf" target="_blank" rel="noopener">Skinner’s account ↗</a></dialog>
+<div id="loading">Opening the airframe…</div>
+<script>/*APP*/</script></body></html>
