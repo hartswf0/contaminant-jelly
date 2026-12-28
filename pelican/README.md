@@ -1,10 +1,16 @@
 # Pelican · The Night Shift
 
-[Fly the complete loop](./index.html#loop) · [Synapse](./index.html#neuron) · [From the monitor to the wing](./index.html#return) · [Enter the memory](./index.html#memory) · [Dual sensorium prompt](./sensorium.md) · [Research](./notes.html) · [Office](./index.html#desk) · [Office walk](./index.html#walk) · [Airframe](./index.html#world) · [Last thought](./index.html#wake)
+[Fly alongside](./index.html#loop) · [At the glass](./index.html#birds) · [Long journey](./index.html#deep) · [Synapse](./index.html#neuron) · [From the monitor to the wing](./index.html#return) · [Enter the memory](./index.html#memory) · [Dual sensorium prompt](./sensorium.md) · [Research](./notes.html) · [Office](./index.html#desk) · [Office walk](./index.html#walk) · [Airframe](./index.html#world) · [Last thought](./index.html#wake)
+
+## Alongside
+
+The 72-second default follows one side of the glider. The cutaway opens onto all three birds. The camera settles by the glass for the peck and then draws back along the moving parts to the wing. The ship, waves and aircraft continue moving across the loop. This version omits the trip inside the eye, the office and the impact. The earlier aircraft controls remain under [Airframe](./index.html#world).
+
+Tap once for sound, then tap to pause or resume. Hold to stop while looking. Slide sideways to adjust the angle or vertically to move along the route. Space and arrow keys also work. The default starts still if your device requests reduced motion. All of these routes share the same exported file. Reload after changing only the URL fragment.
 
 ## A flight in two bodies
 
-The default flight is a continuous 174-second loop. The camera leaves the sea for the three-bird bay, enters an eye and follows a vesicle as it releases its contents into the synaptic cleft. After the memory and the clerk’s shift, the view travels back through the CRT to the bird, plate, diaphragm, linkage and moving wing. A fictional impact stretches into a study of pressure and light. The flooded hold gives way to the bird’s last recollection and a blink at the desk.
+The optional long flight is a continuous 174-second loop. The camera leaves the sea for the three-bird bay, enters an eye and follows a vesicle as it releases its contents into the synaptic cleft. After the memory and the clerk’s shift, the view travels back through the CRT to the bird, plate, diaphragm, linkage and moving wing. A fictional impact stretches into a study of pressure and light. The flooded hold gives way to the bird’s last recollection and a blink at the desk.
 
 The glass contact in the CRT image belongs to the later laboratory work. The flight is imagined. The linkage, interior of the cell and impact are expressive models. The two historical experiments never made this shared flight.
 

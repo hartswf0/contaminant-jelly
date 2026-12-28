@@ -110,5 +110,13 @@ export function foley(){
    hit(0,1270+130*i,.088,.24,2,(i-1)*.44)
    hit(.019,408+i*87,.065,.046,1,(i-1)*.44,true)
  }
- return {start,update,outside,plate}
+ function airframe(t,inside){
+   if(!ac||ac.state!=='running')return
+   const now=ac.currentTime,pressure=.91-.63*inside
+   air.gain.setTargetAtTime(.19*pressure*(.92+.08*Math.sin(t*1.1)),now,.27)
+   filter.frequency.setTargetAtTime(170+pressure*350+22*Math.cos(t*1.39),now,.26)
+   hiss.gain.setTargetAtTime(.024*pressure,now,.27)
+   roomTone.gain.setTargetAtTime(.009+.013*inside,now,.24)
+ }
+ return {start,update,outside,plate,airframe}
 }
