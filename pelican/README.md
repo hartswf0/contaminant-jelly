@@ -28,9 +28,9 @@ Leave the training image untouched and the worker takes their hand off the mouse
 
 ## Full journey
 
-Use [watch](./index.html#watch) for one continuous passage of about 81 seconds at normal playback speed. Tap the sea once for stereo sound. At about 11 seconds the camera enters a pigeon’s eye. Travel between branches, cross a synapse and see the training key from the bird’s side. As the last pecks land, the edges of the office monitor come into view. The worker’s finger flexes and the click leads back to the wing.
+Use [watch](./index.html#watch) for one continuous passage of about 74 seconds at normal playback speed. Tap the sea once for stereo sound. Hold to accelerate and release to coast. During training the same hold withholds grain. Looking sideways lets the journey continue. At about 9 seconds the camera enters a pigeon’s eye. Travel between branches, cross a synapse and see the training key from the bird’s side. As the last pecks land, the edges of the office monitor come into view. The worker’s finger flexes and the click leads back to the wing.
 
-[The final approach](./index.html#final) joins the same passage before the glider closes on the ship. The imagined impact comes about 65 seconds into the full journey. The wheel in the flooded hold becomes an eye. The last feeder scene uses that bird’s final recorded outcome. Drag up to move ahead or down to rewind. Tap open water again to pause or resume.
+[The final approach](./index.html#final) joins the same passage before the glider closes on the ship. The imagined impact comes about 58 seconds into the full journey. The wheel in the flooded hold becomes an eye. The last feeder scene uses that bird’s final recorded outcome. Drag up to move ahead or down to rewind. Double-tap open water to pause and tap once to resume.
 
 After the blink, the hand waits. Tap the monitor to play, tap the physical mouse to follow the next bird, or swipe up to leave the chair.
 
@@ -48,7 +48,7 @@ Leave the 72-second side view alone and the camera follows the glider past the s
 
 Each bird remembers a different sequence of pecks. Tap in the training chamber to offer grain or hold and release to withdraw it. The changes stay with that bird while the page is open. The camera wakes at the desk and waits there until you tap the mouse under the hand or press Enter. Follow the monitor back to the bird, then the wing, the ship, the fictional impact and the flooded hold. One last recollection opens at the desk and carries you back out over the same sea.
 
-Tap open space for sound, then tap to pause or resume. Hold still to stop. Slide sideways to look or vertically to move along the route. Space and arrow keys also work. The default starts still if your device requests reduced motion. The earlier aircraft controls remain under [Airframe](./index.html#world). Reload after changing only the URL fragment.
+Tap open space for sound. Hold to speed up and release to coast. Slide sideways to look while moving, up to advance, or down to rewind. In training, a hold still withholds grain. Double-tap open space to pause, then tap once to resume. Space and arrow keys also work. The default starts still if your device requests reduced motion. The earlier aircraft controls remain under [Airframe](./index.html#world). Reload after changing only the URL fragment.
 
 ## A flight in two bodies
 

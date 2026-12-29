@@ -84,7 +84,7 @@ export function mix(ctx,bank,report=()=>{}){
    const ocean=open*(1-.89*bay),dive=windowed(s,82,95.73,96.16,96.93)
    const hull=windowed(s,98.6,104.8,112,114.23),deep=windowed(s,105,110.7,113,114.6)
    const inner=windowed(s,112,114,118.55,119.12)
-   const gust=(1+.11*sin(wall*1.175)+.14*sin(wall*.49))*(1-.73*freedom*(state.land||0))
+   const gust=(1+.38*((state.speed||1)-1)+.11*sin(wall*1.175)+.14*sin(wall*.49))*(1-.73*freedom*(state.land||0))
    water(ocean*(.77-.3*dive)+.36*hull,4200-3150*bay-3150*hull)
    wash(.37*ocean+.12*inside+.2*hull,1370-1020*inside)
    wind((.281*open*(1-.69*bay)+.15*dive+.039*inside+.19*inner+.142*hull+neural*(.109+.237*blood))*gust,240+190*ocean+140*dive-124*inner-97*neural)
@@ -100,9 +100,9 @@ export function mix(ctx,bank,report=()=>{}){
      if(state.land<.4&&Math.floor(wall*2.02)!==Math.floor(prev.wall*2.02)&&rnd()>.46)play('feather',13.59,.49,.73*freedom,.73+.23*rnd(),rnd()-.5)
    }
    const ds=s-prev.s,dt=t-prev.t,delta=wall-prev.wall
-   const through=q=>ds>0&&ds<.33&&prev.s>=0&&prev.s<q&&s>=q
-   const pass=q=>dt>0&&dt<.32&&prev.t<q&&t>=q
-   const headCross=at=>prev.journey<at&&j>=at&&j-prev.journey<.33
+   const through=q=>ds>0&&ds<.78&&prev.s>=0&&prev.s<q&&s>=q
+   const pass=q=>dt>0&&dt<.78&&prev.t<q&&t>=q
+   const headCross=at=>prev.journey<at&&j>=at&&j-prev.journey<.78
    if(headCross(17.5))play('dendrite',16.08,.88,.9,.59,-.4,.43,0,1250)
    if(headCross(24.52)){
      play('fusion',30.12,.67,.75,.82,.13,.7,0,2650)
@@ -138,7 +138,7 @@ export function mix(ctx,bank,report=()=>{}){
        }
      })
    }
-   if((inside>.2||state.handoff)&&memory&&prev.memory&&ds>0&&ds<.33){
+   if((inside>.2||state.handoff)&&memory&&prev.memory&&ds>0&&ds<.78){
      const {r,since}=memory,passed=q=>since>=q&&since-q<memoryAt(s)-memoryAt(prev.s)+.000001
      if(passed(0)){
        knock(id,-.25*shift,1.1-.86*shift)

@@ -29,11 +29,11 @@ export function crossing(r,c,show,iris,sleep){
  // transition slows for the action that hands us to the next body.
  const pulse=(x,a,b,c,d)=>S(x,a,b)*(1-S(x,c,d))
  function pace(u){
-   if(chosen===null)return automatic?2.9-.99*S(phase(),12,21):1
-   if(u<74)return 2.02+1.11*pulse(u,4,9,18,22)+.82*pulse(u,20,24,29,32)
-      +.72*pulse(u,33,37,42,47)+2.21*pulse(u,50,56,68,74)
+   if(chosen===null)return automatic?3.32-.98*S(phase(),10,20):1
+   if(u<74)return 2.13+1.65*pulse(u,3.7,7.8,18,22)+1.07*pulse(u,19,22,25,29)
+      +.31*pulse(u,33,37,42,47)+2.36*pulse(u,44,52,67,74)
    if(spared&&u>120)return 1+1.09*(1-S(u,130,138))+.6*S(u,140,149)
-   return 2.1+.94*pulse(u,74,78,85,88)+.86*pulse(u,95,100,116,126)
+   return 2.1+.25*pulse(u,74,78,81,86)+2.1*pulse(u,81,86,91,95)+.92*pulse(u,90,94,109,112)+1.45*pulse(u,105,111,117,123)
        -1.1*S(u,133,137)+2.16*pulse(u,138.6,141,151,153)
        -.38*pulse(u,154.2,155.1,156.4,157.27)+.26*S(u,157,158)
  }
@@ -45,13 +45,14 @@ export function crossing(r,c,show,iris,sleep){
  const test=location.hash==='#test14'
  const automatic=!['#birds','#loop'].includes(location.hash)
  let guided=false,lingering=0,nextBird=0,seeking=false,plates=null
- c.setAttribute('aria-label','Tap a pigeon to remember. Tap the desk mouse to return. Drag up or down to travel and sideways to look. Tap open space to pause.')
+ c.setAttribute('aria-label','Tap a pigeon to remember. Tap the desk mouse to return. Drag up or down to travel and sideways to look. Hold to surge. Double-tap open space to pause.')
+ let pixels=1,frameCost=18,samples=0,slow=0,fast=0
  let width=0,height=0,az=0,active=0,hit=null,mx=null
  let offset=0,clock=location.hash==='#birds'?24:0,chosen=null,elapsed=0,clicked=false,wall=0
  const phase=()=>((clock%72)+72)%72
  function resize(){
    width=innerWidth;height=innerHeight
-   r.setPixelRatio(min(devicePixelRatio||1,1.52,Math.sqrt(1250000/width/height)))
+   r.setPixelRatio(min(devicePixelRatio||1,1.52,Math.sqrt(1250000/width/height))*pixels)
    r.setSize(width,height,false)
    for(const a of [view,inside])a.setSize(c.width,c.height)
  }
@@ -107,8 +108,16 @@ export function crossing(r,c,show,iris,sleep){
      const [,x,y,z,yaw,elev,range,scale]=track(t)
      const mobile=S(1.26-aspect,0,.72)
      const q=returning&&!g?1-S(t,43,50):0
-     const theta=(yaw+q*(id===1?13:0))*PI/180+az,phi=(elev+q*(id===1?22:0))*PI/180
-     const dist=range*L(1,scale,mobile)*(1-.31*q*(id!==0))
+     // Sweep over the trailing edge, dive below the horizon and climb
+     // with the opening bay. A tap inherits this exact moving pose.
+     const orbit=g?0:1-S(entry,0,3.8)
+     const bank=orbit*(.122*sin(t*.265)*pulse(t,0,5,17,26)-.127*sin((t-40)*.34)*pulse(t,37,43,58,71))
+     const sweep=orbit*(10*sin(.275*t)*pulse(t,0,3,17,24)-13*sin(.247*(t-37))*pulse(t,36,44,58,69))
+     const climb=orbit*(6.4*cos(t*.33)*pulse(t,0,5,19,27)+9*sin((t-40)*.38)*pulse(t,37,44,56,65))
+     const theta=(yaw+sweep+q*(id===1?13:0))*PI/180+az,phi=(elev+climb+q*(id===1?22:0))*PI/180
+     const drift=orbit*(-.13*pulse(t,0,5,6,12)-.16*pulse(t,10,16,18,25)
+       +.37*S(t,37,44)*(1-S(t,44,50))-.16*pulse(t,51,55,59,66))
+     const dist=range*L(1,scale,mobile)*(1-.31*q*(id!==0))*(1+drift)
      const aim=V(x,y+.68*mobile*(1-S(t,4,13)+S(t,62,71))+q*(pos[id][0]-pos[0][0])*.01,z+q*(pos[id][1]-pos[0][1])*.01)
      const offset=V(cos(theta)*cos(phi),sin(phi),sin(theta)*cos(phi)).multiplyScalar(dist)
      const from=plane.localToWorld(aim.clone().add(offset)),focus=plane.localToWorld(aim)
@@ -132,11 +141,11 @@ export function crossing(r,c,show,iris,sleep){
        plane.updateMatrixWorld(true)
      }
      cam.near=clamp(dist*.003,.00085,.04)
-     cam.fov=L(43,54,mobile)
+     cam.fov=L(43,54,mobile)+orbit*(4*pulse(t,3,11,14,21)+4*pulse(t,47,55,60,69))
      if(entry>0){
        const gate=iris.gates[id].gate
        const eye=gate.getWorldPosition(V()),axis=V(0,0,1).applyQuaternion(gate.getWorldQuaternion(new T.Quaternion()))
-       const turn=S(entry,0,3.25),pull=S(entry,.65,7.94)
+       const turn=S(entry,0,3.08),pull=.78*S(entry,0,8.43)+.22*S(entry,0,4.5)
        focus.lerp(eye,turn)
        const dir=offset.clone().applyQuaternion(plane.quaternion).normalize()
        dir.lerp(V(.18,id===1?.72:.16,1).normalize(),turn).normalize().lerp(axis,S(entry,3.45,6.38)).normalize()
@@ -152,14 +161,38 @@ export function crossing(r,c,show,iris,sleep){
        const u=clamp(fall/16,0,1),side=S(u,.05,.92)
        const ship=(x,y,z)=>boat.localToWorld(V(x,y,z))
        const broadside=ship(29+6*mobile,9+4*mobile,-33-12*mobile).sub(ship(15,3,-8.9))
-       const w=V(7.9,3.05,3.65).multiplyScalar(1+.45*mobile)
-       w.lerp(V(8.9,4.05,1.1).multiplyScalar(1+.5*mobile),S(u,.32,.86))
-       w.lerp(broadside,spared?S(fall,14.95,20.9):.68*S(fall,11.5,16.45)+.32*S(fall,15.8,19.32))
+       // Travel down one wing and swing back across the wake. Use the
+       // ship's direction as the axis so it stays in peripheral vision.
+       const slip=pulse(fall,0,5,9,14)
+       const bearing=ship(15,3,-8.9).negate()
+       bearing.y=0; bearing.normalize()
+       const yaw=(.175*sin(.64*fall-.41)+.025)*slip
+       const w=bearing.applyAxisAngle(V(0,1,0),yaw)
+       w.y=.49+.10*sin(fall*.72)-.155*slip
+       w.multiplyScalar((7.95-2.62*slip)*(1+.47*mobile))
+       const dive=spared?0:S(fall,10.8,15.97)
+       const recoil=spared?0:1-Math.exp(-1.24*max(0,fall-16))
+       const close=dive*(1-recoil)
+       if(spared)w.lerp(broadside,S(fall,14.95,20.9))
+       else {
+         // Climb over the spar into the forward view. Keep the wake behind
+         // the camera until the flash pushes it back into the broadside.
+         const over=V(1.44,1.71,.68).applyQuaternion(plane.quaternion)
+         w.lerp(over,dive).lerp(broadside,recoil)
+         cam.fov+=close*23
+       }
        from.lerp(plane.position.clone().add(w),S(u,0,.34))
        focus.lerp(plane.position,side)
-       const approach=S(fall,19.4,28.4),enter=S(fall,26.8,33.9)
+       focus.y+=slip*(.81+.35*mobile)
+       if(!spared)focus.addScaledVector(V(-7,-.24,0).applyQuaternion(plane.quaternion),close*S(fall,11.7,15.7))
+       const approach=S(fall,18.45,28.4),enter=S(fall,26.8,33.9)
        from.lerp(ship(15,3.05,-11.9),approach).lerp(ship(15,1.88,3.38),enter)
-       focus.lerp(ship(15,5.5,-7.84),S(fall,15.8,17.76)).lerp(ship(15,2.85,-5.6),approach).lerp(ship(15,1.88,5.91),enter)
+       focus.lerp(ship(15,5.5,-7.84),S(fall,16.03,17.76)).lerp(ship(15,2.85,-5.6),approach).lerp(ship(15,1.88,5.91),enter)
+       if(fall>0){
+         const turn=az*.56*pulse(fall,0,3,26,32)
+         from.sub(focus).applyAxisAngle(V(0,1,0),turn).add(focus)
+         cam.fov+=slip*6
+       }
        if(!spared&&fall>=16){
          const d=fall-16,jolt=(1-exp(-35*d))*exp(-3.5*d)
          from.y+=jolt*(.32*sin(d*42)+.35)
@@ -172,7 +205,8 @@ export function crossing(r,c,show,iris,sleep){
      spray?.(spared?fall:-1,boat,plane,from,focus,mobile,air)
      cam.aspect=L(4/3,aspect,release)
      cam.position.copy(from);cam.lookAt(focus)
-     if(tilt)cam.rotateZ(tilt*.28*(1-outside))
+     cam.rotateZ(bank+.087*sin(entry*.73)*pulse(entry,0,2,4,7)+(tilt||0)*.28*(1-outside)
+       +.108*sin(fall*.38)*pulse(fall,0,5,11.5,16)+.088*sin((fall-12)*.9)*pulse(fall,11,13,15,16.7))
      cam.updateProjectionMatrix();cam.updateMatrixWorld()
      if(g){
        bay=cells.map(({face})=>{
@@ -277,7 +311,7 @@ export function crossing(r,c,show,iris,sleep){
      return
    }
    const s=chosen===null?-1:localTime(elapsed)
-   audio.frame({handoff:chosen!==null&&elapsed>=42&&elapsed<74,awake:arrived,s:spared&&s>92?92-6*S(s,93,98):s,journey:chosen===null?-1:elapsed,trace:study.memory.traces[1],t:phase(),id:active,wall,az,plates,seeking,
+   audio.frame({speed:cruise,handoff:chosen!==null&&elapsed>=42&&elapsed<74,awake:arrived,s:spared&&s>92?92-6*S(s,93,98):s,journey:chosen===null?-1:elapsed,trace:study.memory.traces[1],t:phase(),id:active,wall,az,plates,seeking,
      memory:s>=5&&s<34?study.memory.read(memoryAt(s)):null,
      lastReward:study.memory.traces[0].at(-1)?.r,waiting:!!mx})
  }
@@ -375,6 +409,10 @@ export function crossing(r,c,show,iris,sleep){
  }
  let last=0,drag=null,paused=!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
  let dirty=true,look=0,scrub=0,started=false
+ let cruise=1,lean=0,lastTap=-10
+ const reduced=paused
+ // Drag changes velocity. Let it dissipate instead of freezing the
+ // observer at pointer-down or dumping the remainder on release.
  if(test){
    window.play19=(dt=0,key=0)=>{
      if(chosen===null&&clock===0){clock=26;select(0);elapsed=wait;game.begin(0)}
@@ -438,7 +476,7 @@ export function crossing(r,c,show,iris,sleep){
  function move(step,dt){
    if(chosen===null){
      const a=phase()
-     clock+=step
+     clock=automatic?max(0,clock+step):clock+step
      if(automatic&&a<26&&a+step>=26){
        const over=a+step-26
        clock-=over;select(nextBird,true);elapsed=over
@@ -466,7 +504,7 @@ export function crossing(r,c,show,iris,sleep){
        game.begin(active);guided=false;az=0;drag=null;resume()
      }else if(guided&&mx&&dt>0){
        lingering+=dt
-       if(lingering>=1.48)commit()
+       if(lingering>=.78)commit()
      }
    }else{
      if(u<wait){clicked=false;lingering=0}
@@ -485,7 +523,23 @@ export function crossing(r,c,show,iris,sleep){
      chosen=26;elapsed=0;clicked=false;mx=null
    }
  }
+ // Keep the render targets and pupil registration on the same pixel grid.
+ // Require sustained pressure before changing resolution. Long background
+ // stalls and capped frame deltas must not permanently lower the quality.
+ function budget(ms){
+   if(!last||paused||ms-last<=0||ms-last>=85||test)return
+   frameCost+=.073*(ms-last-frameCost)
+   if(++samples<38)return
+   samples=0
+   slow=frameCost>32?slow+1:0
+   fast=frameCost<19?fast+1:0
+   const target=slow>=2?max(.68,pixels-.16):fast>=6?min(1,pixels+.16):pixels
+   if(abs(target-pixels)>.01){
+     pixels=target;resize();dirty=true;fast=slow=0
+   }
+ }
  function advance(ms){
+   if(!document.hidden)budget(ms)
    const dt=last?clamp((ms-last)*.001,0,.085):0;last=ms
    if(!document.hidden){
      if(game.g){
@@ -496,24 +550,34 @@ export function crossing(r,c,show,iris,sleep){
        if(!walking())study.select(active)
        draw();requestAnimationFrame(advance);return
      }
-     const k=1-exp(-dt*8)
-     const travel=clamp(scrub*k,-dt*10,dt*10)
+     const k=1-exp(-dt*9.5)
+     const pressing=drag&&drag.d<12&&wall-drag.since>.22&&!mx
+     const training=chosen!==null&&elapsed>=30&&elapsed<56
+     const push=pressing&&!training&&!drag.memory&&!reduced
+     cruise+=((push?1.85:1)-cruise)*(1-exp(-dt*(push?3.4:5.2)))
+     const travel=clamp(scrub*k,-dt*14,dt*14)
      scrub-=travel;if(abs(scrub)<.001)scrub=0
-     const running=!drag&&!paused
-     if(running)look*=exp(-dt*1.2)
+     const running=!paused
+     if(!drag){
+       look=clamp(look+lean*dt,-.34,.34)
+       lean*=exp(-dt*8)
+       if(running)look*=exp(-dt*2.35)
+     }
      const old=az
      az+=(look-az)*k
      if(running)wall+=dt
-     seeking=abs(travel)>.001
-     audio.pause(paused||seeking)
+     seeking=abs(travel)>.006
+     audio.pause(paused)
      if(dirty||running||travel||abs(old-az)>1e-6){
-       move(travel+(running?dt*pace(elapsed):0),running&&!seeking?dt:0);draw();dirty=false
+       const f=running?pace(elapsed)*cruise:0
+       const delta=travel+dt*f
+       move(delta,running&&!seeking?dt:0);draw();dirty=false
      }
    }
    requestAnimationFrame(advance)
  }
  function start(){started=true;audio.start()}
- function resume(){look=scrub=0;paused=false;dirty=true}
+ function resume(){look=scrub=lean=0;cruise=1;paused=false;dirty=true}
  function commit(){
    if(!mx||clicked)return
    if(floor){floor.clear();floor.root.visible=false;spare=floor;study.setFloor(null);floor=null;delete c.dataset.hands}
@@ -521,11 +585,13 @@ export function crossing(r,c,show,iris,sleep){
    audio.mouse();clicked=true;mx=null;resume()
  }
  function press(x,y,held,was){
+   if(held>.32&&!drag?.memory)return
    if(chosen===null){
      const id=pick(x,y)
      if(id>=0){select(id,location.hash==="#watch");resume();return}
    }
    if(mx){
+     if(!drag?.seated)return
      if(!floor&&study.deskHit(x,y)){
        arrived=false;elapsed=wait
        guided=false;az=0;game.begin(active);resume();return
@@ -536,10 +602,15 @@ export function crossing(r,c,show,iris,sleep){
      else stand()
      return
    }
-   if(chosen!==null&&elapsed>32&&elapsed<58&&study.memory.write(memoryAt(localTime(elapsed)),held>.49?-1:1)){
+   if(drag?.memory&&chosen!==null&&elapsed>32&&elapsed<58&&study.memory.write(memoryAt(localTime(elapsed)),held>.49?-1:1)){
      resume();return
    }
-   if(held<.45){paused=was?!paused:false;scrub=0;dirty=true}
+   if(held<.3){
+     const now=performance.now()*.001
+     if(paused||!was||now-lastTap<.33){paused=was?!paused:false;lastTap=-10}
+     else lastTap=now
+     scrub=0;dirty=true
+   }
  }
  // Direct manipulation on the curved CRT and the foreshortened keys.
  const touchRay=new T.Raycaster()
@@ -573,7 +644,8 @@ export function crossing(r,c,show,iris,sleep){
  c.onpointerdown=e=>{
    if(walking()){start();c.setPointerCapture(e.pointerId);floor.pointer(e,'down');return}
    if(drag)return
-   drag={x:e.clientX,y:e.clientY,id:e.pointerId,d:0,at:performance.now(),was:started}
+   lean=0
+   drag={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,id:e.pointerId,d:0,at:performance.now(),last:performance.now(),since:wall,was:started,seated:!!mx,memory:chosen!==null&&elapsed>32&&elapsed<54}
    c.setPointerCapture(e.pointerId);start()
  }
  c.onpointermove=e=>{
@@ -585,7 +657,7 @@ export function crossing(r,c,show,iris,sleep){
      c.style.cursor=g.hover?'crosshair':'default'
      return
    }
-   if(mx&&drag&&drag.y-e.clientY>20){stand();return}
+   if(mx&&drag?.seated&&drag.y0-e.clientY>24){stand();return}
    if(!drag){
      if(e.pointerType==='mouse')c.style.cursor=mx&&Math.hypot(mx[0]-e.clientX,mx[1]-e.clientY)<105||pick(e.clientX,e.clientY)>=0?'pointer':'grab'
      return
@@ -593,8 +665,12 @@ export function crossing(r,c,show,iris,sleep){
    if(e.pointerId!==drag.id)return
    const dx=e.clientX-drag.x,dy=e.clientY-drag.y
    drag.d+=Math.hypot(dx,dy)
-   look=clamp(look-.72*dx/innerWidth,-.31,.31)
-   scrub=clamp(scrub-dy/innerHeight*18,-18,18)
+   const now=performance.now(),dt=clamp((now-drag.last)*.001,.008,.085)
+   drag.last=now
+   const shift=-.78*dx/innerWidth
+   lean=L(lean,clamp(shift/dt,-1.1,1.1),.44)
+   look=clamp(look+shift,-.34,.34)
+   if(abs(e.clientY-drag.y0)>.58*abs(e.clientX-drag.x0))scrub=clamp(scrub-dy/innerHeight*20,-16,16)
    drag.x=e.clientX;drag.y=e.clientY
  }
  c.onpointerup=e=>{
@@ -610,10 +686,11 @@ export function crossing(r,c,show,iris,sleep){
      }
      g.hover=null;drag=null;return
    }
+   if(performance.now()-drag.last>74)lean=0
    if(drag.d<10)press(e.clientX,e.clientY,(performance.now()-drag.at)*.001,drag.was)
    drag=null
  }
- c.onpointercancel=onblur=()=>{floor?.clear();drag=null;look=scrub=0}
+ c.onpointercancel=onblur=()=>{floor?.clear();drag=null;look=scrub=lean=0;cruise=1}
  c.onwheel=e=>{e.preventDefault();if(walking()||game.g)return;scrub=clamp(scrub+e.deltaY*.011,-18,18)}
  onkeydown=e=>{
    const k=e.key.toLowerCase()

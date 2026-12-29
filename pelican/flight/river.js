@@ -221,10 +221,11 @@ export function river(shared=null,interactive=false){
    blend.value=S(t,61.1,64.1);res.value.set(c.width,c.height)
    const params=interactive&&t>=41?spline([
      [56.4,.1,.31,-31.05, .035,-.91,-34.48,53],
-     [57.35,.22,.11,-31.53, .38,-1.25,-33.97,51],
-     [58.8,.08,.28,-31.36, -.16,-.81,-34.86,53],
-     [60.8,-.39,.21,-32.02, -.56,-.50,-35.42,46],
-     [62.5,-.634,-.31,-33.43,-.646,-.494,-35.7,44],
+     [57.4,.225,.045,-31.59, .275,-1.18,-34.16,51],
+     [58.75,.12,-.01,-31.88, -.12,-.92,-34.77,50],
+     [60.3,-.25,.04,-32.23, -.55,-.60,-35.5,48],
+     [61.7,-.54,-.13,-32.93, -.645,-.51,-35.7,46],
+     [62.9,-.646,-.433,-33.85,-.646,-.494,-35.7,45],
      [64,-.646,-.494,-35.25,-.646,-.494,-36.2,46],
      [65,-.646,-.494,-35.67,-.646,-.494,-36.2,46]],t):spline(route,t)
    // Back through the very glass the beak touched, down the desk to the
@@ -236,11 +237,12 @@ export function river(shared=null,interactive=false){
        [44,-.646,-.494,-34.82, -.646,-.494,-36.45,52],
        [47,-.56,-.36,-33.77, -.60,-.50,-35.8,53],
        [51,-.22,-.12,-32.63, -.30,-.78,-35.38,55],
-       [54,.035,-.12,-32.16, .18,-1.17,-34.36,54],
-       [57,.29,-.65,-32.96, .58,-1.41,-33.97,48],
-       [60.5,.38,-1.10,-33.62, .56,-1.43,-33.94,44],
-       [63,.47,-1.06,-33.51, .56,-1.41,-33.94,44],
-       [68,.47,-.23,-32.37, .42,-1.31,-34.18,46],
+       [54,-.057,-.175,-32.36, .09,-1.17,-34.33,53],
+       [57,.07,-.67,-33.01, .425,-1.393,-34.13,49],
+       [60,.28,-1.016,-33.46, .55,-1.426,-33.997,46],
+       [63,.59,-1.083,-33.51, .572,-1.42,-33.97,45],
+       [66,.77,-.64,-33.01, .56,-1.406,-33.988,47],
+       [70,.47,.036,-31.97, .34,-1.143,-34.17,51],
        [74,.10,.31,-31.05, .035,-.91,-34.48,53]
      ],u)
      params.splice(0,7,...shot)
@@ -278,27 +280,37 @@ export function river(shared=null,interactive=false){
    eye.y+=damp*wobble*sin(air*2.22)+live*.009*m.loss*sin(t*41)
    eye.x+=damp*.019*sin(air*1.13)
    if(interactive&&live>0){
-     // A short head thrust does not move the entire view by a body length.
-
-     // The base of the beak stays behind the near plane while its tip meets the key.
-     const steady=V(x-.028,y+.365+.15*seedDip,z-12+.676)
-     steady.z+=.39*stroke
-     steady.y+=.09*seedDip
-     // Keep the bill free to jab inside the receding screen. A second
-     // head lunge here used to undo the pullback and magnify the ship.
-     if(feedTime){
-       const drift=S(feedTime,42,43.1)
-       steady.z=L(steady.z,-12+1.64+.23*feedRatio,drift)
-       steady.y=L(steady.y,.33-.58*seedDip,drift)
-       steady.x*=1-.77*drift
-     }
+     // Let the bill hit the key. The gaze carries only a fraction of
+     // the thrust, with slower pursuit of the hopper than the beak.
+     const dip=m.dip
+     const steady=V(.52*x-.031,.337+.026*cos(2.3*t)-.496*dip+.03*m.withdraw,
+       -12+1.19+.677*(1-stroke)-.38*dip+.15*(gap-1.35))
+     const glide=S(feedTime,42,44.6)
+     if(feedTime)steady.z=L(steady.z,-12+1.86,glide)
+     const side=.046-.07*sin(.83*t)+.034*m.withdraw
+     const pitch=-.308-.301*dip+.064*stroke+.058*m.withdraw
+     const aim=V(.14*x+side,pitch,-1).normalize()
+     look.lerp(steady.clone().add(aim),live)
      eye.lerp(steady,live)
    }
-   if(interactive)nearBill.scale.z=1+.35*(1-live)
-   const baseFoV=params[6]+portrait*(8+live*8+desk*4)+live*(2*m.withdraw+5*stroke)
+   if(interactive){
+     // Extend the root past the lower frame, keeping the tip fixed
+     // on the contact even while the gaze lags behind the thrust.
+     nearBill.scale.z=L(1.35,Math.max(1,(eye.z+12-z+.035)/.72),live)
+     nearBill.rotation.x=.108*live
+     nearBill.rotation.y=live*.28*(eye.x-x)
+   }
+   const baseFoV=params[6]+portrait*(8+live*8+desk*4)+live*(2*m.withdraw+(interactive?1.2:5)*stroke)
    cam.fov=feedTime?L(baseFoV,71,S(feedTime,42.7,44.8)):baseFoV;cam.near=.004+.105*windowed(t,11.13,11.65,29.8,30.72)
    cam.lookAt(look)
    if(!interactive)cam.rotateZ(.035*sin(.75*t)+live*(.114*m.withdraw+.034*sin(t*3.55)-.06*stroke)+desk*.036*w.loss)
+   if(interactive){
+     const arc=transfer?.u||0
+     const swing=transfer?.105*sin((arc-54)*.23)*windowed(arc,46,53,67,74):0
+     const lift=.069*windowed(t,56.4,58.7,59.1,62.9)
+     const bird=live*(.049*sin(t*1.55)-.043*m.withdraw+.04*m.dip)
+     cam.rotateZ(swing+bird+lift)
+   }
    cam.rotateY(yaw*(1-blend.value));cam.rotateX(pitch)
    cam.updateProjectionMatrix();cam.updateMatrixWorld()
    motes.material.opacity=.51*(1-.98*desk)

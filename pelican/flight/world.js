@@ -202,7 +202,10 @@ function update(time,k,exhibit=null){
  air.move(worldT,peek*(1-smooth((age-17.3)/1.32)),ages,k,age)
  if(!calm){wakeSignal();view(k)}
  if(clock>=0&&!calm)finaleScene.camera(clock,aspect,yaw,pitch,zoom)
- if(depth<1.2&&peek>.005&&(lab||Math.abs(t-lastProjection)>=1/30)){
+ // Beyond the eye and past the cutaway the projection is occluded.
+ // Skip that whole sea render. Refresh on entry and on reversal.
+ const hiddenPlate=calm&&exhibit&&(exhibit.still>=.999||age>15.85)
+ if(depth<1.2&&peek>.005&&!hiddenPlate&&(lab||Math.abs(t-lastProjection)>=1/30)){
  lastProjection=t;plane.visible=false;r.setRenderTarget(film);r.render(scene,lens);r.setRenderTarget(null);plane.visible=true
  }
  if(exhibit){

@@ -53,24 +53,30 @@ export function mind(r){
  function draw(type,time,aspect,yaw,history,dest=null){
    const wide=1-S(aspect,.53,1.16)
    if(type==='junction'){
-     const t=1.08+6.82*S(time,0,12)
+     const t=1.08+6.82*(.57*S(time,0,12)+.43*T.MathUtils.clamp(time/12,0,1))
      syn.pose(t,aspect,yaw*.28,0)
+     syn.cam.rotateZ(-.12*sin(time*.43)*S(time,0,4)*(1-S(time,8,11.95)))
+     syn.cam.updateMatrixWorld()
      render(syn.scene,syn.cam,dest);return
    }
    particle.position.set(.12*sin(time*.54),time*.028,0)
-   const after=type==='trace',p=S(time,-.5,10.7)
-   // Enter obliquely between the fibres, then follow the cell wall in.
-   const near=S(time,1,10.65),pull=S(time,-1.2,7)
-   const center=after?V(.33*pull,.6*pull,0):V(-1.46*(1-p),.38*Math.sin(PI*p),0)
-   const range=after?L(1.42,5.9+2*wide,pull):1.15+(4.5+2.15*wide)*(1-near)+1.72*(1-p)
-   let bearing=after?.13+.37*pull:-.42+.6*p
-   const angle=after?.07-.21*pull:.11-.21*p
-   fog.density=.072
+   const after=type==='trace',pull=S(time,-1.2,7)
+   const v=T.MathUtils.clamp((time+.45)/12.2,0,1)
+   const p=.67*v+.33*S(v,0,1),s=sin(PI*p)
+   // Skim obliquely past a branch, run parallel to the membrane, then
+   // fall into the cleft. Keep moving through both changes of scale.
+   const center=after?V(.33*pull,.6*pull,0):V(-1.94*(1-p)**2+.26*s,.57*sin(PI*1.69*p)*s,0)
+   const range=after?L(1.42,5.9+2*wide,pull):.75+(6.66+2.44*wide)*(1-p)**1.26
+   const bearing=(after?.13+.37*pull:-.78+1.56*p-.35*S(p,.62,1))+yaw*.77
+   const angle=after?.07-.21*pull:-.16+.42*sin(p*PI*1.26)
+   fog.density=.064
    tree.rotation.z=after?.53:.04-.07*p
    fire(time,after,history)
-   bearing+=yaw*.89
    cam.position.copy(center).addScaledVector(V(sin(bearing)*cos(angle),sin(angle),cos(bearing)*cos(angle)),range)
-   cam.aspect=aspect;cam.lookAt(center);cam.updateProjectionMatrix();cam.updateMatrixWorld()
+   cam.aspect=aspect;cam.fov=after?38:40+6*s
+   cam.lookAt(center)
+   if(!after)cam.rotateZ(.165*sin(2*PI*p)*s)
+   cam.updateProjectionMatrix();cam.updateMatrixWorld()
    render(scene,cam,dest)
  }
  return {draw,reveal}
