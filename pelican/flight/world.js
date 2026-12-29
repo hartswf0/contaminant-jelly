@@ -13,7 +13,7 @@ import {steamer} from './steamer.js'
 import {airframe} from './frame.js'
 import {passage,flare} from './passage.js'
 const $=x=>document.getElementById(x),c=$('stage'),lab=location.hash==='#render'
-const calm=["","#fly","#office","#brain","#loop","#watch","#birds","#test14","#test13"].includes(location.hash)
+const calm=["","#fly","#office","#brain","#loop","#watch","#final","#birds","#test14","#test13"].includes(location.hash)
 const whole=calm||["#deep","#memory","#pulse","#return","#neuron","#test12"].includes(location.hash)
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),smooth=t=>(t=clamp(t),t*t*(3-2*t)),mix=(a,b,x)=>a+(b-a)*x
 let r
@@ -164,7 +164,7 @@ let lastPov=false
 function update(time,k,exhibit=null){
  t=time;route=k
  const worldT=calm?t:clock<0?t:epoch+outside(clock)+drift
- sea(worldT,boat)
+ sea(worldT,boat,calm?clock-7.7:outside(clock)-7.7)
  let throwWing=age<0?0:smooth((age-16.5)/.69)*(1-smooth((age-17.9)/1.9))
  plane.rotation.set(.26*throwWing+.100*Math.sin((worldT-.179-1.53)*2*pi/3.16)+.031*Math.sin(.6*worldT),.032*Math.sin(.36*worldT),.061+.016*Math.sin(worldT*.63),'YXZ')
  if(calm){plane.rotation.x*=.28;plane.rotation.z=.055+.006*Math.sin(worldT*.42)}

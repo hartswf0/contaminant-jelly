@@ -1,6 +1,6 @@
 # Pelican · The Night Shift
 
-[Start your shift](./index.html)
+[Play the continuous journey](./index.html#watch) · [Watch from the final approach](./index.html#final) · [Start your shift](./index.html)
 
 Tap the moving ship on the desk monitor. Five hits or three consecutive misses start the pullback. Keep playing. Tap the ship on any of the three glass screens, then the ship out on the waves. Try tapping open water on either side. Watch the wing and listen for three beaks.
 
@@ -28,7 +28,9 @@ Leave the training image untouched and the worker takes their hand off the mouse
 
 ## Full journey
 
-Use [watch](./index.html#watch) for a continuous 3 minute 22 second passage. Tap the sea once to enable stereo sound. At 26 seconds the camera enters a pigeon’s eye. The view moves past the optic lobe, along dendrites and into a chemical synapse before opening into the bird’s first-person training. The timing of the outcomes returns in the worker’s cell. The camera draws back from the human brain into the office. The worker waits at the desk for 4½ seconds, clicks and sends the view back through the CRT. The glider passes through the final approach, the imagined impact, the hold and a blink back to the desk. The next circuit follows the next bird.
+Use [watch](./index.html#watch) for a continuous passage of about 2 minutes 55 seconds. Tap the sea once to enable stereo sound. At 26 seconds the camera enters a pigeon’s eye. The view moves past the optic lobe, along dendrites and into a chemical synapse before opening into the bird’s first-person training. The timing of the outcomes returns in the worker’s cell. The camera draws back from the human brain into the office. The worker waits at the desk for just over three seconds, clicks and sends the view back through the CRT. The glider passes through the final approach, the imagined impact, the hold and a blink back to the desk. The next circuit follows the next bird.
+
+[The final approach](./index.html#final) joins the same passage just before the glider closes on the ship. The blast arrives around 2 minutes 25 seconds into the full journey. The wheel in the flooded hold becomes an eye. The last feeder scene uses that bird’s final recorded outcome. Drag up to move ahead or down to rewind. Tap open water again to pause or resume.
 
 The default page begins at the desk and waits for your first tap. The [watch link](./index.html#watch) keeps the automatic click even if you change birds. Tap the CRT while seated to play instead. Use [At the glass](./index.html#birds) for manual entry or [Fly alongside](./index.html#loop) to stay beside the aircraft.
 

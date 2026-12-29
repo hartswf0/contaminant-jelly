@@ -206,7 +206,7 @@ export function river(shared=null,interactive=false){
    }
    finish(scene,cam,g.t,k*(1-a),0,0,0,null,k<1?under.texture:exit,k<1?1-k:S(f,9.47,11.5))
  }
- function draw(t,air=t,exit=null,target=null,lookX=0,lookY=0,wake=0){
+ function draw(t,air=t,exit=null,target=null,lookX=0,lookY=0,wake=0,aftermath=false){
    terminal.badge(true);deskBill.visible=false
    motes.visible=true;nearBill.rotation.set(0,0,0);terminal.awaken(screen.texture,99)
    if(shared){yaw=lookX;pitch=lookY}
@@ -295,6 +295,11 @@ export function river(shared=null,interactive=false){
      if(interactive){
        pigeon.root.position.z=.61-.595*windowed(t,56.41,56.67,56.87,57.49)+.039*sin(air*1.6)
        pigeon.root.position.y=.015+.025*cos(air*1.61)
+     }
+     if(aftermath){
+       lead.visible=false
+       pigeon.pose(1.93,-5.2,0,2.97,false,1)
+       pigeon.root.position.set(0,.015,.13)
      }
      pigeon.root.position.x+=S(t,59.32,61.56)*1.71
      const scan=spline([[58,-1.87,.34,-10.44,0,.02,-10.97,56],[59.3,-1.41,.28,-10.66,0,.07,-11.25,57],[60.41,-.65,.24,-10.32,0,0,-12,54],[61.93,.01,.012,-11.34,0,0,-14,56],[62.9,0,0,-12.24,0,0,-19,52],[64,.66,.29,-13.18,.1,.09,-21.89,49],[65,1.19,.66,-13.75,.11,.13,-21.82,49]],t)

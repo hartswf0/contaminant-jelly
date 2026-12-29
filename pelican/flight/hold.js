@@ -42,6 +42,10 @@ export function hold(boat){
   +vec3(1.,.31,.07)*beam(vec3(15.,4.22,5.82)-P)*4.8
   +vec3(1.,.21,.04)*beam(vec3(14.1,2.,-7.7)-P)*22.*exp(-clock*.18);
  vec3 color=C*(tint*ao*(.83+.24*grain+rust)+G*light);
+ // The bulb loses power just as the eye reaches the handwheel.
+ float dim=1.-.86*smoothstep(13.58,14.51,clock);
+ float smoke=exp(-.7*max(0.,P.z+6.))*smoothstep(2.,4.7,P.y);
+ color*=dim*(1.-.73*smoke);
  gl_FragColor=vec4(color,1.);
  #include <colorspace_fragment>
  }`})
@@ -143,9 +147,9 @@ export function hold(boat){
   bay.visible=t>=0
   if(!bay.visible)return
   clock.value=t
-  lamp.rotation.z=.59*Math.sin(t*4.27)*Math.exp(-.18*t)
+  lamp.rotation.z=.79*Math.sin(t*3.56)*Math.exp(-.12*t)
   lampPos.value.copy(V(0,-.71,0)).applyQuaternion(lamp.quaternion).add(top)
-  water.position.y=.616+.46*(1-Math.exp(-.06*t))+.018*Math.sin(2*t)
+  water.position.y=.616+.62*(1-Math.exp(-.087*t))+.018*Math.sin(2*t)
   water.rotation.y=.006*Math.sin(t*1.2)
   for(let j=0;j<72;j++)for(let k=0;k<2;k++){
    let f=Math.min(1,(j*.618+t*1.29)%1+k*.023)

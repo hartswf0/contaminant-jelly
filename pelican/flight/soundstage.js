@@ -79,10 +79,10 @@ export function mix(ctx,bank,report=()=>{}){
    const bay=flying?windowed(t,12,20,46,57):1-ramp(s,2,6)+windowed(s,42,46,55,64)
    const freedom=state.flight||0
    const inside=windowed(s,4,8,29,33)*(1-neural)+(state.glass||0),desk=windowed(s,29.7,33.5,40,45)*(1-neural)*(1-freedom)*(1-(state.glass||0))+windowed(s,119,121.4,125.5,130)
-   const open=flying?1:freedom+1-ramp(s,1,5)+windowed(s,42.5,46,96,97)+ramp(s,127,131)
-   const ocean=open*(1-.89*bay),dive=windowed(s,82,96.5,96.62,97)
-   const hull=windowed(s,98,109,113.1,116),deep=windowed(s,107,112,113,115)
-   const inner=windowed(s,112,115,117,119)
+   const open=flying?1:freedom+1-ramp(s,1,5)+windowed(s,42.5,46,96.16,96.9)+ramp(s,127,131)
+   const ocean=open*(1-.89*bay),dive=windowed(s,82,95.73,96.16,96.93)
+   const hull=windowed(s,98.6,104.8,112,114.23),deep=windowed(s,105,110.7,113,114.6)
+   const inner=windowed(s,112,114,118.55,119.12)
    const gust=(1+.11*sin(wall*1.175)+.14*sin(wall*.49))*(1-.73*freedom*(state.land||0))
    water(ocean*(.77-.3*dive)+.36*hull,4200-3150*bay-3150*hull)
    wash(.37*ocean+.12*inside+.2*hull,1370-1020*inside)
@@ -99,7 +99,7 @@ export function mix(ctx,bank,report=()=>{}){
      if(state.land<.4&&Math.floor(wall*2.02)!==Math.floor(prev.wall*2.02)&&rnd()>.46)play('feather',13.59,.49,.73*freedom,.73+.23*rnd(),rnd()-.5)
    }
    const ds=s-prev.s,dt=t-prev.t,delta=wall-prev.wall
-   const through=q=>ds>0&&ds<.18&&prev.s>=0&&prev.s<q&&s>=q
+   const through=q=>ds>0&&ds<.27&&prev.s>=0&&prev.s<q&&s>=q
    const pass=q=>dt>0&&dt<.18&&prev.t<q&&t>=q
    const headCross=at=>prev.journey<at&&j>=at&&j-prev.journey<.18
    if(headCross(17.5))play('dendrite',16.08,.88,.9,.59,-.4,.43,0,1250)
@@ -126,7 +126,7 @@ export function mix(ctx,bank,report=()=>{}){
        if(a<at&&b>=at)play('typing',key,dur,.48,.914+.21*rnd(),x,1,0,2850)
      }
    }else deskTime=0
-   if((flying&&pass(15.6))||through(1.8)||through(48.95)||through(115.12))
+   if((flying&&pass(15.6))||through(1.8)||through(48.95)||through(114.62))
      play('coo',10.05,.88,flying?.62:1.02,pitch[id],flying?-.24:.18,.38)
    if(flying&&pass(18.5))play('canvas',16.18,.92,1.19,.94,.22,.32)
    if(bay>.1&&plates&&prev.plates&&delta>0&&delta<.18){
@@ -162,14 +162,23 @@ export function mix(ctx,bank,report=()=>{}){
    if(through(65.44)||flying&&pass(56.44))play('wing',53.09,.87,.74,.65,.23,.31)
    if(through(68.1)||flying&&pass(59.1))play('stop',55.45,.54,.69,.68,.21,.28)
    if(through(97)){
-     play('impact',18.033,4.31,1.14,1,0,.38)
-     play('hull',18.065,4.14,.58,.73,-.19,.52,.189,1240)
+     play('impact',18.059,3.86,1.1,1,0,.29)
+     play('crack',55.419,.215,.77,1.43,.08,.38)
+     play('spindrift',24.91,1.92,.68,1.14,-.2,.2,.46,6200)
+     play('hull',18.065,3.27,.66,.68,-.19,.5,.127,945)
      play('debris',55.04,.93,.66,.66,.52,1,.66)
      play('fall',49.31,1.57,.26,.57,-.38,1,1.3)
    }
    if(through(103.46)||through(110.5))play('steel',53.17,.8,.53,.44,-.38,1,0,1750)
-   if(through(116.28))play('remember',49.28,1.5,.39,.78,.11,.67,0,2600)
-   if(through(118.87))play('lid',16.18,.66,.88,.78,.02,.32)
+   if(through(114.02))play('breaker',55.41,.34,.57,.57,-.06,.65,0,2200)
+   if(through(115.14))play('jerk',16.25,.46,1.18,1.07,.17,.22)
+   if(through(115.87))play('cloth',13.13,.36,.58,.87,.04,.1)
+   if(through(117.61)){
+     knock(id,.04,.74)
+     if(state.lastReward<0)play('empty',55.44,.51,.81,.75,-.14,.25,.1)
+     else play('remember',49.28,.86,.53,.98,.11,.21,.16,4600)
+   }
+   if(through(118.84))play('lid',16.18,.66,.88,.78,.02,.32)
  }
  function hush(pause){master.gain.setTargetAtTime(pause?0:.89,ctx.currentTime,.043)}
  function physical(kind,pan=0,gain=1){

@@ -200,9 +200,10 @@ export function bird(i=0){
    }
    skin.attributes.normal.needsUpdate=true;
  }
- function pose(gap,y,z,time,electric=false){
+ function pose(gap,y,z,time,electric=false,resting=0){
+   spec.color.setScalar(1-resting*.985);
    head.position.set(gap,y,z);
-   head.rotation.set(.042*Math.sin(2.15*time+i*1.9),.112*z,-.081*y+.023*Math.min(1,gap/3),'YXZ');
+   head.rotation.set(.042*Math.sin(2.15*time+i*1.9),.112*z,-.081*y+.193*resting+.023*Math.min(1,gap/3),'YXZ');
    head.updateMatrix();
    wire.set(.51,.748,0).applyMatrix4(head.matrix);
    cap.visible=!!electric;

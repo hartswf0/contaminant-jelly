@@ -42,19 +42,20 @@ export function finale(boat,plane,cam){
  for(let j=0,n=0;j<size;j++)for(let i=0;i<size;i++){
  let a=i/size*2-1,b=j/size*2-1,f=0
  for(let k=2;k<100;k*=2)f+=(noise(a*k+13,b*k+4)-.5)*Math.pow(k,-.63)
- let r=Math.hypot(a,b)+f*.33,c=sat(.88-.36*r+.22*b+.66*f)*255
- pix[n++]=c;pix[n++]=c;pix[n++]=c;pix[n++]=255*S((.93-r)*3.2)*sat(.82+f)
+ // Light the folds in each billow. Broken edges should survive a silhouette.
+ let r=Math.hypot(a,b)+f*.43,c=sat(.64-.16*r+.18*b+1.52*f+.18*noise(a*21,b*21))*255
+ pix[n++]=c;pix[n++]=c;pix[n++]=c;pix[n++]=255*S((.91-r)*5.6)*sat(.94+1.63*f)*S((1-Math.hypot(a,b))*6)
  }
- const map=new T.DataTexture(pix,size,size);map.magFilter=map.minFilter=T.LinearFilter;map.needsUpdate=true
+ const map=new T.DataTexture(pix,size,size);map.magFilter=map.minFilter=T.LinearFilter;map.generateMipmaps=true;map.minFilter=T.LinearMipMapLinearFilter;map.needsUpdate=true
  let clouds=Array.from({length:60},(_,i)=>{
  const m=new T.SpriteMaterial({map,depthWrite:false,rotation:rand()*pi*2})
  const o=new T.Sprite(m);root.add(o)
  const hot=i<32,th=rand()*pi*2,r=rand()**.5
- return {m,o,hot,delay:i===0?0:hot?rand()*.47:rand()*1.1,life:hot?.91+rand()*1.24:5+rand()*7,sz:hot?4+rand()*6:7+rand()*10,x:Math.sin(th)*r*6,y:Math.cos(th)*r*5,z:rand()*4.7,spin:rand()-.5}
+ return {m,o,hot,delay:i===0?0:hot?rand()*.47:rand()*1.1,life:hot?1.32+rand()*1.55:6.5+rand()*5.5,sz:hot?4+rand()*5:6+rand()*9,x:Math.sin(th)*r*6,y:Math.cos(th)*r*5,z:rand()*4.7,spin:rand()-.5}
  })
- const fire=new T.Color(0xff9e21),ash=new T.Color(0x241d1b),red=new T.Color(0xec4115)
+ const fire=new T.Color(0xff9a19),ash=new T.Color(0x241d1b),red=new T.Color(0xb72e0b)
  const flash=new T.Sprite(new T.SpriteMaterial({map,color:0xffe6ac,blending:T.AdditiveBlending,depthWrite:false}))
- root.add(flash);flash.position.z=-6.2;flash.renderOrder=8
+ root.add(flash);flash.position.z=-.56;flash.renderOrder=8
  const core=Array.from({length:23},(_,i)=>{
  const q=flash.clone();q.material=flash.material.clone();root.add(q)
  const t=rand()*pi*2
@@ -77,33 +78,89 @@ export function finale(boat,plane,cam){
  g.fillStyle=a;g.fillRect(0,0,128,128)})
  const star=new T.Sprite(new T.SpriteMaterial({map:bloom,color:0xffb048,blending:T.AdditiveBlending,depthTest:false,depthWrite:false}))
  star.renderOrder=30;hit.add(star)
+ // A sheet of spray breaks into separate white fingers, then falls.
+ const jets=Array.from({length:22},(_,i)=>{
+   const o=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false,color:0xd3eff6}))
+   root.add(o)
+   const k=(i-10.5)/10.5
+   return {o,k,wait:.085+rand()*.18+.2*Math.abs(k),span:1.1+rand()*1.38,
+    size:1.2+rand()*2.85,depth:2+5*rand(),speed:.42+rand()*.58}
+ })
+ const soot=Array.from({length:16},(_,i)=>{
+   const o=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false,color:0x392922}))
+   root.add(o)
+   return {o,k:rand()-.5,n:i/16,size:2.8+4.3*rand()}
+ })
+ // Material stays blackened as the smoke lifts. Keep the opening clear.
+ const scar=mesh(root,new T.PlaneGeometry(12,9),new T.ShaderMaterial({
+   uniforms:{flecks:{value:map}},depthWrite:false,transparent:true,side:T.DoubleSide,
+   vertexShader:`varying vec2 v;void main(){v=uv;vec3 p=position;
+    p.z-=.074+.044*p.y-.009*p.x;
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
+   fragmentShader:`varying vec2 v;uniform sampler2D flecks;
+   void main(){
+     vec2 p=v-.5;float f=texture2D(flecks,v).r;
+     float d=length(p)-.021*f;
+     float alpha=smoothstep(.137,.164,d)*(1.-smoothstep(.19,.4,d+.063*f));
+     gl_FragColor=vec4(vec3(.008,.006,.005),alpha*(.95-.16*f));
+     #include <colorspace_fragment>
+   }`
+ }))
+ const light=new T.PointLight(0xff9134,0,40,1.62)
+ root.add(light);light.position.set(0,1.7,-5)
  const obj=new T.Object3D
  function fx(a){
  skin.visible=a<0;root.visible=a>=0;plane.visible=a<0
  cabin(a)
  if(a<0)return
  for(let {q,delay,u,v,size} of core){
- const f=(a-delay)/1.45
+ const f=(a-delay)/1.62
  q.visible=f>0&&f<1
  if(q.visible){
  const scale=S(f*3.4)
- q.position.set(u*6*scale+1.3,scale*(v*4+1.9)+f,-5-1.5*scale)
+ q.position.set(u*5.1*scale,scale*(v*3.6+2.4)+f,-2.4-1.7*scale)
  q.scale.setScalar(size*scale)
- q.material.opacity=.92*(1-S((f-.37)/.63));q.material.rotation=u*2+f
+ q.material.opacity=.54*(1-S((f-.28)/.72));q.material.rotation=u*2+f
  q.material.color.setHex(0xfff286).lerp(red,S(f*1.65))
  }
  }
- flash.visible=a<.8;flash.scale.setScalar(4+17*S(a/.24));flash.material.opacity=1-S((a-.09)/.71)
+ flash.visible=a<.62
+ flash.scale.setScalar(14+10*S(a/.15));flash.material.opacity=1-S((a-.025)/.56)
+ const burn=Math.exp(-1.72*a)*(1+.14*Math.cos(a*22))
+ light.intensity=burn*820+42*Math.exp(-.38*a)
+ star.visible=a<1.6;hit.visible=star.visible
+ hit.position.set(15,3.25,-8.42);ripple.visible=false
+ star.scale.setScalar(36+7*S(a/.25));star.material.opacity=1.33*Math.exp(-a*4.)
+ for(const {o,k,wait,span,size,depth,speed} of jets){
+   const t=(a-wait)/span
+   o.visible=t>0&&t<1
+   if(!o.visible)continue
+   const h=4*t*(1-t),rise=h*(4.1-1.45*Math.abs(k))*speed
+   o.position.set(k*(4.7+11.4*t),-3.55+rise,-depth*(.77+t)-3)
+   o.scale.set(size*(.58+t),1.1+rise*2.57,1)
+   o.material.rotation=-k*.64
+   o.material.opacity=.89*S(t*9)*(1-S((t-.47)*1.89))
+ }
+ for(const {o,k,n,size} of soot){
+   const t=(a-.38-2*n)*.35
+   o.visible=t>0&&a<11
+   if(!o.visible)continue
+   const h=(t%1)
+   o.position.set(k*(3+h*6)-4*h*h,.12+13*h*h,-.93-h*1.82)
+   o.scale.setScalar(size*(.56+1.34*h))
+   o.material.rotation=n*6+h*k
+   o.material.opacity=.81*S(h*9)*(1-S(h*1.08))*(1-S((a-5.5)/5.1))
+ }
  for(let {o,m,hot,delay,life,sz,x,y,z,spin} of clouds){
  const f=(a-delay)/life
  o.visible=f>=0&&f<1
  if(!o.visible)continue
- const r=1-Math.exp(-7*f),b=r*(hot?1:.69)
- o.position.set(x*b-(hot?.5:8)*f,y*b+f*(hot?4:28)+r*(hot?1.4:4),-z*b-(hot?2:.15)-f*2)
+ const r=1-Math.exp(-9*f),b=r*(hot?1:.69)
+ o.position.set(x*b-(hot?1:12)*f,y*b*.82+f*(hot?6:23)+r*(hot?1.4:3.8),-z*b-(hot?1.1:.15)-f*2)
  o.scale.setScalar(sz*(.08+.83*r+.52*f))
  m.color.setHex(0xffffe2)
- if(hot)m.color.lerp(fire,S(f*4)).lerp(red,S((f-.22)*2.6)).lerp(ash,S((f-.42)*2))
- else m.color.setHex(0x312a26).lerp(new T.Color(0x88817b),f)
+ if(hot)m.color.lerp(fire,S(f*5)).lerp(red,S((f-.17)*3.7)).lerp(ash,S((f-.31)*3.5))
+ else m.color.setHex(0x261e1b).lerp(new T.Color(0x88817b),f)
  m.rotation=spin*(6+a*.69)
  m.opacity=(1-S((f-.51)*2.05))*(hot?1:.83)*S(f*35)
  }
@@ -112,7 +169,7 @@ export function finale(boat,plane,cam){
  const d=a*(.76+.24*Math.cos(i)),u=Math.max(0,d-.05*(1+Math.sin(i)))
  for(let j=0;j<2;j++){
  let t=j?d:u,l=(j?1:.32)*(1-S((t-.35)/1.7))
- lines.setXYZ(2*i+j,t*v.x,t*v.y-6*t*t,t*v.z)
+ lines.setXYZ(2*i+j,t*v.x,t*v.y-7*t*t,t*v.z*1.25)
  rgb.setXYZ(2*i+j,l,l*(.36+.21*Math.cos(i)),.045*l)
  }
  if(i<frag.count){
@@ -129,7 +186,7 @@ export function finale(boat,plane,cam){
  boat.updateMatrixWorld(true)
  const a=clock-7.7
  fx(a+drift)
- hit.visible=false;heatSpot.intensity=0
+ hit.visible=a>=0&&a<1.6;heatSpot.intensity=0
  if(clock<=0)return
  const u=sat(clock/7.7),f=u*u*(1.55-.55*u)
  const dest=boat.localToWorld(V(15,3,-8.90))
@@ -166,7 +223,7 @@ export function finale(boat,plane,cam){
  const anchor=boat.worldToLocal(tip.clone())
  const d=time-contact
  if(d>0&&d<1.47){
- hit.visible=true;hit.position.copy(anchor)
+ hit.visible=true;ripple.visible=true;star.visible=true;hit.position.copy(anchor)
  const f=S(d/.15)*(1-S((d-.86)/.55))
  star.scale.setScalar(.06+.74*S(d/1.2)+.28*Math.exp(-6*d))
  star.material.opacity=f

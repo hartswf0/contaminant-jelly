@@ -3,7 +3,7 @@ export function ocean(scene){
  let seed=473;const n=256,arr=new Uint8Array(n*n*4)
  for(let j=0;j<arr.length;j++)arr[j]=255*((seed=seed*16807%2147483647)/2147483647)
  const tex=new T.DataTexture(arr,n,n);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipMapLinearFilter;tex.generateMipmaps=true;tex.needsUpdate=true
- const U={shipInv:{value:new T.Matrix4},clockS:{value:0},hull:{value:new T.Vector2},noiseMap:{value:tex}}
+ const U={after:{value:-1},shipInv:{value:new T.Matrix4},clockS:{value:0},hull:{value:new T.Vector2},noiseMap:{value:tex}}
  const env=`
  uniform float clockS;
  uniform sampler2D noiseMap;
@@ -43,7 +43,7 @@ export function ocean(scene){
  const frag=env+`
  varying vec3 pt;
  varying vec2 slope;
- uniform vec2 hull;uniform mat4 shipInv;
+ uniform float after;uniform vec2 hull;uniform mat4 shipInv;
  void main(){
  vec3 inside=(shipInv*vec4(pt,1.)).xyz;
  if(inside.x>7.7&&inside.x<24.4&&abs(inside.z)<6.96)discard;
@@ -77,6 +77,16 @@ export function ocean(scene){
  col*=1.-.61*nearShip*(1.-smoothstep(7.,16.+n*5.,z));}
  float white=smoothstep(.98,1.53,pt.y)*smoothstep(.36,.75,B.z);
  col=mix(col,vec3(.94,.99,.96),clamp(wake*(.38+.85*A.a)+white*.58,0.,.98));
+ if(after>=0. && after<5.){
+   vec2 patchUV=inside.xz-vec2(15.,-9.);
+   float dist=length(patchUV);
+   float ring=abs(dist-2.-after*9.+(A.a-.5)*1.5);
+   float wash=(1.-smoothstep(0.,1.6+.86*after,ring))*smoothstep(.04,.25,after)*(1.-smoothstep(.24,2.3,after));
+   col=mix(col,vec3(.93,.98,.99),wash*(.39+.58*C.y));
+   float streak=exp(-abs(patchUV.x+.48*patchUV.y+(A.r-.5)*4.)*.27-dist*.069);
+   float glint=streak*(.27+.93*B.r+.42*A.y)*exp(-after*1.07);
+   col+=vec3(1.,.43,.068)*glint*2.26;
+ }
  gl_FragColor=vec4(mix(col,vec3(.94,.843,.73),smoothstep(.0,1.,1.-exp(-.00117*d))),1.);
  ${output}
  }`
@@ -88,7 +98,8 @@ export function ocean(scene){
  }
  let water=new T.Mesh(plane,new T.ShaderMaterial({uniforms:U,vertexShader:vert,fragmentShader:frag,side:T.DoubleSide}))
  water.frustumCulled=false;scene.add(water)
- return (t,ship)=>{
+ return (t,ship,after=-1)=>{
+ U.after.value=after
  U.clockS.value=t;const x=-219+8*Math.sin(t*.081),z=-135+23*Math.sin(t*.099)
  U.hull.value.set(x,z)
  ship.position.set(x,-44+.44*Math.sin(.107*(x+5.8*t)+.169*(z+4.6*t)-t*1.31)+.16*Math.sin(.084*(x+5.8*t)-.247*(z+4.6*t)-t*1.6),z)

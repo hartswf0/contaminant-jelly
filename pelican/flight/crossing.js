@@ -25,7 +25,16 @@ export function crossing(r,c,show,iris,sleep){
  study.setReplay(game.replay)
  const intro=location.hash===''||location.hash==='#office'
  let roundTrip=false,spared=false,spray=null,bay=null
- const roundSpeed=u=>u<30?1.39:u<58?1.67:u<75?1.35:u<121?1.33:1
+ // Let the approach gather speed, hold the instant of contact, then
+ // carry the eye through the hull on the receding sound of the blast.
+ function pace(u){
+   if(chosen===null)return 1
+   if(spared)return u<30?1.39:u<58?1.67:u<75?1.35:u<121?1.33:1
+   if(u<74)return roundTrip?(u<30?1.39:u<58?1.67:1.35):1
+   return 1-.55*S(u,154,154.7)*(1-S(u,156.64,157.35))+.42*S(u,74,80)+.56*S(u,111,125)-.98*S(u,133,137)
+        +1.95*S(u,138.8,142.8)*(1-S(u,150.7,153.2))
+ }
+ 
  function fresh(){
    roundTrip=spared=false;bay=null;mx=drag=null
    select(active);elapsed=wait;game.begin(active);resume()
@@ -139,15 +148,21 @@ export function crossing(r,c,show,iris,sleep){
      if(fall>=0){
        const u=clamp(fall/16,0,1),side=S(u,.05,.92)
        const ship=(x,y,z)=>boat.localToWorld(V(x,y,z))
-       const broadside=ship(33+6*mobile,12+5*mobile,-39-18*mobile).sub(ship(15,3,-8.9))
+       const broadside=ship(29+6*mobile,9+4*mobile,-33-12*mobile).sub(ship(15,3,-8.9))
        const w=V(7.9,3.05,3.65).multiplyScalar(1+.45*mobile)
        w.lerp(V(8.9,4.05,1.1).multiplyScalar(1+.5*mobile),S(u,.32,.86))
-       w.lerp(broadside,S(fall,14.95,20.9))
+       w.lerp(broadside,spared?S(fall,14.95,20.9):.68*S(fall,11.5,16.45)+.32*S(fall,15.8,19.32))
        from.lerp(plane.position.clone().add(w),S(u,0,.34))
        focus.lerp(plane.position,side)
-       const approach=S(fall,20.95,29.7),enter=S(fall,29,34)
-       from.lerp(ship(15,3.05,-11.9),approach).lerp(ship(15,2.77,3.38),enter)
-       focus.lerp(ship(15,3,-7.84),S(fall,15.8,18)).lerp(ship(15,2.85,-5.6),approach).lerp(ship(15,2.62,6.65),enter)
+       const approach=S(fall,19.4,28.4),enter=S(fall,26.8,33.9)
+       from.lerp(ship(15,3.05,-11.9),approach).lerp(ship(15,1.88,3.38),enter)
+       focus.lerp(ship(15,5.5,-7.84),S(fall,15.8,17.76)).lerp(ship(15,2.85,-5.6),approach).lerp(ship(15,1.88,5.91),enter)
+       if(!spared&&fall>=16){
+         const d=fall-16,jolt=(1-exp(-35*d))*exp(-3.5*d)
+         from.y+=jolt*(.32*sin(d*42)+.35)
+         from.x-=jolt*.42*cos(32*d)
+         from.z+=jolt*1.53
+       }
        cam.near=.009;cam.fov+=approach*20
      }
      if(spared&&fall>=0&&!spray)spray=wideWater(scene)
@@ -263,7 +278,7 @@ export function crossing(r,c,show,iris,sleep){
    const s=chosen===null?-1:localTime(elapsed)
    audio.frame({s:spared&&s>92?92-6*S(s,93,98):s,journey:chosen===null?-1:elapsed,trace:study.memory.traces[1],t:phase(),id:active,wall,az,plates,seeking,
      memory:s>=5&&s<34?study.memory.read(memoryAt(s)):null,
-     waiting:!!mx})
+     lastReward:study.memory.traces[0].at(-1)?.r,waiting:!!mx})
  }
  function picture(){
    if(width!==innerWidth||height!==innerHeight)resize()
@@ -339,7 +354,7 @@ export function crossing(r,c,show,iris,sleep){
        study.draw(at,wall,view.texture)
      }
    }else if(roundTrip&&s>=119){
-     study.draw(56.4,wall)
+     study.draw(56.4,wall,null,null,0,0,0,true)
    }else if(s<back||s>=119){
      const restart=s>=119
      const local=monitorTime(s-(restart?119:34))
@@ -348,7 +363,7 @@ export function crossing(r,c,show,iris,sleep){
        if(restart)watch(0,air+.74*u,view,0,false,-1,reg)
        else watch(37,air+.74*u,view,0,true,-1,reg)
      }
-     study.draw(local,wall,local>=59.4?view.texture:null,null,az*.42)
+     study.draw(local,wall,local>=59.4?view.texture:null,null,az*.42,0,0,restart)
      if(!clicked)mx=study.mouse()
    }else if(s<sea){
      watch(37+s-back,air+.74*u,null,0,true)
@@ -357,8 +372,10 @@ export function crossing(r,c,show,iris,sleep){
 
    }
    if(!spared&&s>blink+.5&&s<blink+8.52){
-     if(s<blink+4.1)study.draw(27.22+.59*S(s,blink+2.36,blink+4.13),wall,null,inside)
-     sleep.draw(r,s-blink,width/height,inside.texture)
+     // Return to the actual last contact, including an empty feeder on loss.
+     const last=study.memory.traces[0].at(-1),d=s-blink
+     if(d>3.82&&d<6.42)study.draw(Math.min(29.02,last.at-.52+.86*(d-4.01)),wall,null,inside)
+     sleep.draw(r,d,width/height,inside.texture,true)
    }
  }
  let last=0,drag=null,paused=!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -370,7 +387,7 @@ export function crossing(r,c,show,iris,sleep){
      while(dt>.00001){
        const h=min(.05,dt)
        if(game.g)tickGame(h)
-       else {wall+=h;move(h*(roundTrip?roundSpeed(elapsed):1),h)}
+       else {wall+=h;move(h*pace(elapsed),h)}
        dt-=h
      }
      draw()
@@ -395,6 +412,7 @@ export function crossing(r,c,show,iris,sleep){
  }
  if(location.hash==='#fly'){clock=26;select(0,false);elapsed=wait;draw();stand();floor.fly()}
  if(intro){clock=26;select(0,false);elapsed=wait;game.begin(0)}
+ if(location.hash==='#final'){clock=26;select(0,true);elapsed=117;clicked=true}
  if(location.hash==='#brain'){clock=26;select(0,true);elapsed=3.65}
  const ray=new T.Raycaster()
  const pixel=(v,cam)=>{const p=v.project(cam);return [(p.x+1)*width*.5,(1-p.y)*height*.5]}
@@ -444,11 +462,11 @@ export function crossing(r,c,show,iris,sleep){
      chosen=null;elapsed=0;active=0;clicked=false;mx=null
    }else if(u>=wait&&!clicked){
      elapsed=wait;scrub=0
-     if(!test&&location.hash!=='#watch'&&!floor&&!game.g){
+     if(!test&&location.hash!=='#watch'&&location.hash!=='#final'&&!floor&&!game.g){
        game.begin(active);guided=false;az=0;drag=null;resume()
      }else if(guided&&mx&&dt>0){
        lingering+=dt
-       if(lingering>=4.5)commit()
+       if(lingering>=3.2)commit()
      }
    }else{
      if(u<wait){clicked=false;lingering=0}
@@ -489,7 +507,7 @@ export function crossing(r,c,show,iris,sleep){
      seeking=abs(travel)>.001
      audio.pause(paused||seeking)
      if(dirty||running||travel||abs(old-az)>1e-6){
-       move(travel+(running?dt*(roundTrip?roundSpeed(elapsed):1):0),running&&!seeking?dt:0);draw();dirty=false
+       move(travel+(running?dt*pace(elapsed):0),running&&!seeking?dt:0);draw();dirty=false
      }
    }
    requestAnimationFrame(advance)

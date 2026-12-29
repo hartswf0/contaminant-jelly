@@ -12,30 +12,31 @@ export function waking(){
  const pool=[],film=films(),screen=new T.Scene(),flat=new T.OrthographicCamera(-1,1,1,-1,0,1)
  const plate=new T.WebGLRenderTarget(4,4)
  plate.texture.colorSpace=T.SRGBColorSpace
- const uniforms={face:{value:plate.texture},thought:{value:null},u:{value:0},aspect:{value:1}}
+ const uniforms={face:{value:plate.texture},thought:{value:null},u:{value:0},aspect:{value:1},hatch:{value:0}}
  const material=new T.ShaderMaterial({transparent:true,depthWrite:false,depthTest:false,uniforms,
  vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
- fragmentShader:`varying vec2 v;uniform sampler2D face,thought;uniform float u,aspect;
+ fragmentShader:`varying vec2 v;uniform sampler2D face,thought;uniform float u,aspect,hatch;
  void main(){
  vec2 q=v-.5,p=q*vec2(aspect,1.);
  float r=length(p);
- float light=smoothstep(.57,1.04,u);
- float flash=exp(-pow(abs(u-1.05)*4.,2.));
+ // The red handwheel stays at the centre as the room loses its light.
  vec3 portrait=texture2D(face,v).rgb;
- float wipe=smoothstep(.5,1.38,u);
- vec3 a=portrait+vec3(1.,.47,.09)*(.62*flash+pow(max(0.,r-.17),1.1)*.25);
- float fill=smoothstep(2.72,4.02,u);
- float radius=.049+fill*length(vec2(aspect,1.))*.54;
- float shown=smoothstep(2.45,2.94,u)*(1.-smoothstep(radius*.74,radius,r));
- vec2 f=q/min(1.,max(.13,2.12*radius));
- f.x*=aspect*.75;
- if(aspect>1.333)f.x/=1.+abs(f.x)*2.*(1.-1.333/aspect);
+ float wipe=smoothstep(.55,1.47,u);
+ float core=1.-smoothstep(.11,.55,r);
+ float flash=exp(-pow(abs(u-1.05)*4.,2.))*(1.-hatch);
+ vec3 a=portrait*(.45+.55*core)+vec3(1.,.47,.09)*(.62*flash);
+ a*=mix(1.,smoothstep(.93,1.62,u)+.39*core*(1.-smoothstep(1.1,1.64,u)),hatch);
+ float fill=smoothstep(3.98,4.82,u);
+ float radius=.045+fill*length(vec2(aspect,1.))*.62;
+ float shown=smoothstep(3.88,4.39,u)*(1.-smoothstep(radius*.76,radius,r));
+ vec2 f=q/mix(.19,1.,fill);
+ if(hatch<.5)f.x*=min(aspect*.75,1.);
  vec3 photo=texture2D(thought,clamp(f+.5,.0,1.)).rgb;
- a=mix(a,photo*vec3(1.08,.9,.68),shown);
- float lid=smoothstep(5.97,6.42,u)*(1.-smoothstep(6.76,7.76,u))
-       +.97*smoothstep(7.81,7.99,u)*(1.-smoothstep(8.04,8.48,u));
- float blind=smoothstep(.49,.56,abs(q.y+.05*lid)+.3*q.x*q.x+.64*lid-.13);
- float eye=1.-smoothstep(6.52,6.63,u);
+ a=mix(a,photo*vec3(1.06,.93,.76),shown);
+ // One close, a beat without a picture, then a slow adaptation to the CRT.
+ float lid=smoothstep(5.87,6.19,u)*(1.-smoothstep(6.93,8.39,u));
+ float blind=smoothstep(.49,.59,abs(q.y+.046*lid)+.255*q.x*q.x+.69*lid-.09);
+ float eye=1.-smoothstep(6.34,6.61,u);
  a*=1.-blind;
  gl_FragColor=vec4(a,max(wipe*eye,blind));
  #include <colorspace_fragment>
@@ -52,22 +53,32 @@ export function waking(){
  film.update(t,v.i,v.bird)
  return film.textures[v.i]
  }
- function draw(r,u,aspect,memory=null){
+ function draw(r,u,aspect,memory=null,hatch=false){
  if(u<.5||u>8.52)return
- uniforms.u.value=u;uniforms.aspect.value=aspect;uniforms.thought.value=memory||image(u)
- if(u<4.1){
+ uniforms.hatch.value=+hatch;uniforms.u.value=u;uniforms.aspect.value=aspect;uniforms.thought.value=memory||image(u)
+ if(u<4.86){
  const i=selected.bird
  const b=pool[i]??=bird(i)
  if(!b.root.parent)scene.add(b.root)
  for(let x of pool)if(x)x.root.visible=x===b
- const f=s((u-1.21)/2.36)
- b.pose(.49,.13*Math.sin(u*3.1),.08*Math.cos(u*2.8),u)
+ // Recoil, loss of support, stillness. Let the head leave the centre
+ // of the frame before following the pupil back down to the glass.
+ const release=hatch?s((u-1.24)/.9):0
+ const recoil=hatch?s((u-2.12)/.165)*(1-s((u-2.29)/.34)):0
+ const drop=hatch?s((u-2.32)/.65):0
+ const f=s((u-3.19)/1.37)
+ const dip=drop*5.2+.16*drop*Math.sin(18*(u-2.92))*(1-s((u-2.96)/.25))
+ b.pose(.49+1.14*recoil+1.44*drop,.61*recoil-dip,.16*recoil,Math.min(u,2.97),false,drop)
  b.root.updateMatrixWorld(true)
  const p=b.head.localToWorld(V(4.048,1.674,2.25))
- const dist=(aspect<1?11:7.3)*Math.pow(.074,f)
- lens.position.copy(p).add(V(-dist*(.34-.18*f),.073*dist,dist))
- lens.lookAt(p);lens.aspect=aspect;lens.updateProjectionMatrix()
- light.position.set(.2,3,5);light.intensity=52+202*(1-s((u-.96)/1.7))
+ const wide=aspect<1?Math.min(37,19/aspect):17.8
+ const base=hatch?6.7+(wide-6.7)*release:10
+ const dist=base*Math.pow(.71/base,f)
+ const aim=p.clone().lerp(V(7.95,-1.19,1.45),release*(1-s((u-3.06)/.78)))
+ lens.position.copy(aim).add(V(-dist*(.32-.16*f),.08*dist,dist))
+ lens.lookAt(aim);lens.aspect=aspect;lens.updateProjectionMatrix()
+ light.position.set(.2,3,5);light.intensity=56+120*(1-s((u-.93)/1.64))+270*recoil-43*drop
+ back.intensity=3.7-2.7*drop
  const {width,height}=r.domElement||{width:512,height:360}
  plate.setSize(width,height)
  r.setRenderTarget(plate);r.render(scene,lens);r.setRenderTarget(null)
