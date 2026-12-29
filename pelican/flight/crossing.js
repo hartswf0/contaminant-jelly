@@ -1,3 +1,5 @@
+import {commons} from './commons.js'
+import {release} from './release.js'
 import {mind} from './mind.js'
 import * as T from 'three'
 import {soundstage,memoryAt} from './soundstage.js'
@@ -92,9 +94,82 @@ export function crossing(r,c,show,iris,sleep){
    active=id;study.select(id);sleep.choose({items:[]},active)
    chosen=phase();elapsed=0;clicked=false;lingering=0;guided=auto
  }
+ let floor=null,flock=null,spare=null
+ const walking=()=>floor&&floor.stage!=='seat'
+ function stand(){
+   if(!mx||clicked)return
+   guided=false;lingering=0;mx=null;drag=null;az=0;resume()
+   if(!floor){
+     floor=spare||commons(study.cubicle,study.memories,active,(kind,pan,gain)=>audio.physical(kind,pan,gain))
+     if(spare||floor.birds[0]!==active)floor.reset(active)
+     spare=null;study.setFloor(floor)
+   }
+   if(floor.birds[0]!==active)floor.reset(active)
+   floor.rise()
+ }
+ function openSea(dest){
+   const t=floor.ending,air=.9+.74*(clock+offset+elapsed)+t
+   show({age:-1,k:0,time:air,bird:active,clock:-1},({scene,plane,cam,boat})=>{
+     if(!flock){flock=release();scene.add(flock.root)}
+     const old=plane.visible
+     plane.visible=false
+     const a=t-5.5,range=width/height<1?2.5:2.11
+     const angle=.19+.24*sin(a*.22),d=range+.15*cos(a*.57)
+     flock.root.position.copy(boat.position).add(V(7-31*sin(a*.088),12+1.7*sin(a*.19),86+7*sin(a*.08)))
+     flock.root.visible=true;flock.pose(t*.76)
+     cam.near=.021;cam.aspect=width/height;cam.fov=cam.aspect<1?52:40
+     cam.position.copy(flock.root.position).add(V(sin(angle)*d,.21+.18*cos(a*.3),cos(angle)*d))
+     cam.lookAt(flock.root.position);cam.updateProjectionMatrix();cam.updateMatrixWorld()
+     r.setRenderTarget(dest);r.render(scene,cam);r.setRenderTarget(null)
+     flock.root.visible=false;plane.visible=old
+   })
+ }
+ function workplace(){
+   const v=floor.visit,vis=floor.stage==='visit',end=floor.stage==='ending',id=floor.visiting
+   const stage=vis?v<3.5?'meet':v<6.7?'worker-brain':v<12.8?'worker-neuron':v<30?'worker-memory':'withdraw':end?'freedom':floor.stage
+   if(c.dataset.stage!==stage){
+     c.dataset.stage=stage;c.dataset.bird=String(1+(vis?id:active))
+     c.setAttribute('aria-label',end?'All three hands are still. Tap to return to the room.':vis?'Inside '+(floor.target===1?'Hana':'Jules')+'. Leave the key alone to refuse.':'Drag to look and hold to walk. Tap Hana or Jules or press 2 or 3. Press 1 to return.')
+   }
+   c.dataset.hands=floor.refused.map(v=>v?'0':'1').join('')
+   if(end)openSea(view)
+   floor.windowView(end?view.texture:null,c.width,c.height)
+   const ratio=width/height
+   const room=()=>{study.select(active);study.draw(56.4,wall)}
+   if(!vis){
+     if(end&&floor.ending>=8&&floor.depart<=0){brain.reveal(view.texture,-1,ratio)}
+     else room()
+     return
+   }
+   const lens=(mode,t,rt=null)=>brain.draw(mode,t,ratio,0,study.memories[id].traces,rt)
+   const key=(rt=null)=>{study.select(id);study.draw(floor.memoryTime(),wall,null,rt)}
+   if(v<4){
+     room()
+     if(v>3.04){lens('human',9-v,inside);brain.reveal(inside.texture,S(v,3.04,4),ratio)}
+   }else if(v<7.85){
+     lens('human',9-v)
+     if(v>5.9){lens('trace',v-6.1,inside);brain.reveal(inside.texture,S(v,5.9,7.85),ratio)}
+   }else if(v<13){
+     lens('trace',v-6.1)
+     if(v>11.65){key(inside);brain.reveal(inside.texture,S(v,11.65,13),ratio)}
+   }else if(v<30.35){
+     key()
+     if(v>28.88){lens('trace',v-31,inside);brain.reveal(inside.texture,S(v,28.88,30.35),ratio)}
+   }else if(v<31.85){
+     room();lens('trace',v-31,inside);brain.reveal(inside.texture,1-S(v,30.35,31.85),ratio)
+   }else room()
+ }
  const monitorTime=u=>56.4+8.6*(u/12)
  function draw(){
    plates=null;picture()
+   if(walking()){
+     const visit=floor.stage==='visit',v=floor.visit,id=floor.visiting,mem=study.memories[id]
+     const training=visit&&v>=12.75&&v<=30.1
+     const flight=floor.stage==='ending'?S(floor.ending,1,6)*(1-S(floor.depart,0,2)):0
+     const j=visit?v<6.1?5+v*1.6:v<12.75?58+v-6.1:training?34:68+v-30:74
+     audio.frame({s:training?8+(floor.memoryTime()-12.59)*26/(32-12.59):34,journey:j,id,trace:mem.traces[1],memory:training?mem.read(floor.memoryTime()):null,wall,seeking:false,az:0,t:26,flight,office:true})
+     return
+   }
    const s=chosen===null?-1:localTime(elapsed)
    audio.frame({s,journey:chosen===null?-1:elapsed,trace:study.memory.traces[1],t:phase(),id:active,wall,az,plates,seeking,
      memory:s>=5&&s<34?study.memory.read(memoryAt(s)):null,
@@ -104,6 +179,7 @@ export function crossing(r,c,show,iris,sleep){
    if(width!==innerWidth||height!==innerHeight)resize()
    hit=null;mx=null
    for(const g of iris.gates)g.gate.visible=false
+   if(walking()){workplace();return}
    const u=elapsed,s=localTime(u),air=.9+.74*(clock+offset)
    const stage=chosen===null?'flight':u<7?'eye':u<13?'brain':u<21?'neuron':u<31?'synapse':u<57?'memory':u<65?'replay':u<74?'cortex':!clicked?'desk':s<back?'monitor':s<sea?'wing':s<impact?'approach':s<blink?'ship':'return'
    if(c.dataset.stage!==stage){
@@ -166,7 +242,17 @@ export function crossing(r,c,show,iris,sleep){
      sleep.draw(r,s-blink,width/height,inside.texture)
    }
  }
+ let last=0,drag=null,paused=!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+ let dirty=true,look=0,scrub=0,started=false
  if(test){
+   window.rehearse=(seconds,digit=0)=>{
+     if(chosen===null){clock=26;select(0,false);elapsed=wait;draw();stand()}
+     if(digit)floor.key(String(digit),true)
+     let dt=seconds
+     while(dt>0){let h=min(.05,dt);wall+=h;floor.tick(h);dt-=h}
+     draw()
+     return [c.dataset.stage,c.dataset.bird,floor.p,floor.refused,floor.visit,floor.ending]
+   }
    window.frame14=(t,u,i=0)=>{
      clock=t;chosen=null
      if(u>=0){select(i);elapsed=u;clicked=u>wait}
@@ -175,6 +261,7 @@ export function crossing(r,c,show,iris,sleep){
    }
    return
  }
+ if(location.hash==='#office'){clock=26;select(0,false);elapsed=wait}
  if(location.hash==='#brain'){clock=26;select(0,true);elapsed=3.65}
  const ray=new T.Raycaster()
  const pixel=(v,cam)=>{const p=v.project(cam);return [(p.x+1)*width*.5,(1-p.y)*height*.5]}
@@ -199,8 +286,6 @@ export function crossing(r,c,show,iris,sleep){
    }
    return id
  }
- let last=0,drag=null,paused=!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
- let dirty=true,look=0,scrub=0,started=false
  // Wall time is retained separately from travel, so the waiting hand can move.
  // The flight after the last screen inherits the exact ocean time at that screen.
  
@@ -234,6 +319,11 @@ export function crossing(r,c,show,iris,sleep){
  function advance(ms){
    const dt=last?clamp((ms-last)*.001,0,.085):0;last=ms
    if(!document.hidden){
+     if(walking()){
+       wall+=dt;floor.tick(dt)
+       if(!walking())study.select(active)
+       draw();requestAnimationFrame(advance);return
+     }
      const k=1-exp(-dt*8)
      const travel=clamp(scrub*k,-dt*10,dt*10)
      scrub-=travel;if(abs(scrub)<.001)scrub=0
@@ -254,6 +344,7 @@ export function crossing(r,c,show,iris,sleep){
  function resume(){look=scrub=0;paused=false;dirty=true}
  function commit(){
    if(!mx||clicked)return
+   if(floor){floor.clear();floor.root.visible=false;spare=floor;study.setFloor(null);floor=null;delete c.dataset.hands}
    audio.mouse();clicked=true;mx=null;resume()
  }
  function press(x,y,held,was){
@@ -265,6 +356,7 @@ export function crossing(r,c,show,iris,sleep){
      const wide=min(width,height)
      const radius=clamp(wide*.15,48,118)
      if(Math.hypot(x-mx[0],(y-mx[1])*.77)<radius)commit()
+     else stand()
      return
    }
    if(chosen!==null&&elapsed>32&&elapsed<58&&study.memory.write(memoryAt(localTime(elapsed)),held>.49?-1:1)){
@@ -273,11 +365,14 @@ export function crossing(r,c,show,iris,sleep){
    if(held<.45){paused=was?!paused:false;scrub=0;dirty=true}
  }
  c.onpointerdown=e=>{
+   if(walking()){start();c.setPointerCapture(e.pointerId);floor.pointer(e,'down');return}
    if(drag)return
    drag={x:e.clientX,y:e.clientY,id:e.pointerId,d:0,at:performance.now(),was:started}
    c.setPointerCapture(e.pointerId);start()
  }
  c.onpointermove=e=>{
+   if(walking()){floor.pointer(e,'move');return}
+   if(mx&&drag&&drag.y-e.clientY>20){stand();return}
    if(!drag){
      if(e.pointerType==='mouse')c.style.cursor=mx&&Math.hypot(mx[0]-e.clientX,mx[1]-e.clientY)<105||pick(e.clientX,e.clientY)>=0?'pointer':'grab'
      return
@@ -290,13 +385,17 @@ export function crossing(r,c,show,iris,sleep){
    drag.x=e.clientX;drag.y=e.clientY
  }
  c.onpointerup=e=>{
+   if(walking()){floor.pointer(e,'up');return}
    if(drag?.id!==e.pointerId)return
    if(drag.d<10)press(e.clientX,e.clientY,(performance.now()-drag.at)*.001,drag.was)
    drag=null
  }
- c.onpointercancel=onblur=()=>{drag=null;look=scrub=0}
- c.onwheel=e=>{e.preventDefault();scrub=clamp(scrub+e.deltaY*.011,-18,18)}
+ c.onpointercancel=onblur=()=>{floor?.clear();drag=null;look=scrub=0}
+ c.onwheel=e=>{e.preventDefault();if(walking())return;scrub=clamp(scrub+e.deltaY*.011,-18,18)}
  onkeydown=e=>{
+   const k=e.key.toLowerCase()
+   if(walking()){if(!e.repeat)floor.key(k,true);return}
+   if(mx&&['w','e','arrowup',' '].includes(k)){start();stand();return}
    if(e.repeat&&[' ','Enter','1','2','3'].includes(e.key))return
    if(e.key===' '){e.preventDefault();paused=!paused;start()}
    if(e.key==='ArrowUp'||e.key==='ArrowRight')scrub=min(18,scrub+3)
@@ -304,7 +403,7 @@ export function crossing(r,c,show,iris,sleep){
    if(hit&&['1','2','3'].includes(e.key)){start();select(+e.key-1,location.hash==="#watch");resume()}
    if(e.key==='Enter'){start();commit()}
  }
- onkeyup=()=>{}
+ onkeyup=e=>{if(walking())floor.key(e.key.toLowerCase(),false)}
  addEventListener('resize',()=>{dirty=true})
  requestAnimationFrame(advance)
 }

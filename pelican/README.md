@@ -2,6 +2,14 @@
 
 [Full journey](./index.html#watch) · [Eye to brain](./index.html#brain) · [Fly alongside](./index.html#loop) · [At the glass](./index.html#birds) · [Long journey](./index.html#deep) · [Synapse](./index.html#neuron) · [From the monitor to the wing](./index.html#return) · [Enter the memory](./index.html#memory) · [Dual sensorium prompt](./sensorium.md) · [Research](./notes.html) · [Office](./index.html#desk) · [Office walk](./index.html#walk) · [Airframe](./index.html#world) · [Last thought](./index.html#wake)
 
+## [Leave the desk](./index.html#office)
+
+Tap anywhere away from your mouse or swipe up to stand. At the desk in the full journey, do this before the automatic click. Drag to look. Hold to walk forward, drag the lower left corner to move, or tap the floor. Tap a name on the overhead sign or a worker to walk over and enter their eye. On a keyboard, stand with W, walk with WASD, turn with the arrows and visit desks with 1, 2 or 3.
+
+Starting here, Hana remembers a ship crossing a blue-green sea. Jules remembers three models on a rotating table. Each pair of brains shares the timing of a different sequence of rewards and withdrawals. If you started by choosing a pigeon in the main journey, the other two memories belong to the remaining workers.
+
+Leave the training image untouched and the worker takes their hand off the mouse. A tap during training feeds the pigeon and keeps the worker clicking. Hold and release to withhold grain, or revisit to change a choice. Drag up or down inside the memory to move through time. Once all three stop, follow the board out to sea. Tap to come back. Return to desk 01 and click the physical mouse to take the original route. The shared refusal and the birds’ escape are imagined. This branch needs WebGL.
+
 ## Full journey
 
 Open the page or [watch](./index.html#watch) for a continuous 3 minute 22 second passage. Tap the sea once to enable stereo sound. At 26 seconds the camera enters a pigeon’s eye. The view moves past the optic lobe, along dendrites and into a chemical synapse before opening into the bird’s first-person training. The timing of the outcomes returns in the worker’s cell. The camera draws back from the human brain into the office. The worker waits at the desk for 4½ seconds, clicks and sends the view back through the CRT. The glider passes through the final approach, the imagined impact, the hold and a blink back to the desk. The next circuit follows the next bird.

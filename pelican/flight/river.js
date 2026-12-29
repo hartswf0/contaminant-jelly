@@ -86,7 +86,7 @@ export function river(shared=null,interactive=false){
  const terminal=office(cubicle),hand=palm(cubicle)
  const nearBill=bill(room),deposit=wages(cubicle)
  const memories=[record(),record(1),record(2)],audio=foley()
- let memory=memories[0],active=0
+ let memory=memories[0],active=0,floor=null
  const flock=[pigeon]
  function select(i){
    if(i===active)return
@@ -161,7 +161,7 @@ export function river(shared=null,interactive=false){
    const y=-.033-.041*cos(3.71*t)*(1-stroke)-.92*seedDip+.09*m.withdraw
    pigeon.root.position.set(x,y,z);lead.visible=false;pigeon.pose(0,0,0,t)
    const pass=S(t,29.14,30.83)
-   box({...m,time:t,pass})
+   box({...m,id:active,time:t,pass})
    warm.intensity=1.12+.74*m.valence-.48*m.loss+.11*sin(t*1.8)
    hopper.intensity=m.open*(.89+.37*m.food)
    let blink=exp(-(((m.since-.08)/.109)**2))
@@ -186,6 +186,7 @@ export function river(shared=null,interactive=false){
    if(!interactive)cam.rotateZ(.035*sin(.75*t)+live*(.114*m.withdraw+.034*sin(t*3.55)-.06*stroke)+desk*.036*w.loss)
    cam.rotateY(yaw*(1-blend.value));cam.rotateX(pitch)
    cam.updateProjectionMatrix();cam.updateMatrixWorld()
+   motes.material.opacity=.51*(1-.98*desk)
    motes.position.set(sin(air*.26)*.24,cos(air*.17)*.16,cos(air*.29)*.22)
    const hit=interactive?(t>=56.4&&t<57.35?t-56.4:-1):(w.since<1?w.since:-1)
    terminal.press(interactive?air:t,hit,interactive&&t===56.4);deposit(w)
@@ -207,7 +208,7 @@ export function river(shared=null,interactive=false){
      // The CRT sees the very same box, from beside the bird. No video plate.
      cubicle.visible=second.visible=false
      const k=t-echo;lead.visible=true;pigeon.pose(0,0,0,k,true);nearBill.visible=false;pigeon.root.visible=true
-     box({...w,time:k,pass:S(t,59.74,61.36)})
+     box({...w,id:active,time:k,pass:S(t,59.74,61.36)})
      room.visible=true
      const pos=pigeon.root.position.clone()
      pigeon.root.position.set(.04,-.03-.82*w.dip,L(1.17-.32*w.valence,.02,max(w.approach,1-S(w.since,.02,.39))))
@@ -243,6 +244,7 @@ export function river(shared=null,interactive=false){
      door.visible=false;scene.fog.density=fog;first.visible=false;first.position.z=0;motes.position.z+=22*join;
      pigeon.root.position.copy(pos);cubicle.visible=true;second.visible=t<42;room.visible=false
    }
+   if(cubicle.visible&&floor)floor.pose(cam,hand)
    finish(scene,cam,air,live,live*(blink*.58+m.loss*.37),live*m.withdraw+desk*w.withdraw,live*m.valence+desk*w.valence,target,exit,interactive&&t<33?S(t,30.93,31.93):S(t,63.54,64.9))
    if(!target&&!interactive)audio.update(t,m,w)
    return [t,cam.position.toArray().map(x=>+x.toFixed(2)),r.info.render.calls,r.info.render.triangles]
@@ -251,7 +253,7 @@ export function river(shared=null,interactive=false){
    const at=terminal.mouse.localToWorld(V(0,.063,-.012)).project(cam)
    return [(at.x+1)*.5*innerWidth,(1-at.y)*.5*innerHeight]
  }
- if(shared)return {draw,get memory(){return memory},audio,select,mouse}
+ if(shared)return {draw,memories,cubicle,setFloor(f){floor=f},get memory(){return memory},audio,select,mouse}
  if(test){window.frame11=draw;window.recall11=memory;return}
  let t=0,last=0,now=0,travel=0,drag=null,rest=0,reverse=false,freeze=false
  function run(ms){

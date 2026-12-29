@@ -77,8 +77,9 @@ export function mix(ctx,bank,report=()=>{}){
    const squeeze=bodyClock-Math.floor(bodyClock)
    const blood=Math.exp(-((squeeze-.16)**2)*83)+.53*Math.exp(-((squeeze-.42)**2)*97)
    const bay=flying?windowed(t,12,20,46,57):1-ramp(s,2,6)+windowed(s,42,46,55,64)
-   const inside=windowed(s,4,8,29,33)*(1-neural),desk=windowed(s,29.7,33.5,40,45)*(1-neural)+windowed(s,119,121.4,125.5,130)
-   const open=flying?1:1-ramp(s,1,5)+windowed(s,42.5,46,96,97)+ramp(s,127,131)
+   const freedom=state.flight||0
+   const inside=windowed(s,4,8,29,33)*(1-neural),desk=windowed(s,29.7,33.5,40,45)*(1-neural)*(1-freedom)+windowed(s,119,121.4,125.5,130)
+   const open=flying?1:freedom+1-ramp(s,1,5)+windowed(s,42.5,46,96,97)+ramp(s,127,131)
    const ocean=open*(1-.89*bay),dive=windowed(s,82,96.5,96.62,97)
    const hull=windowed(s,98,109,113.1,116),deep=windowed(s,107,112,113,115)
    const inner=windowed(s,112,115,117,119)
@@ -93,6 +94,10 @@ export function mix(ctx,bank,report=()=>{}){
    hv.gain.setTargetAtTime(.014*desk+.005*inside,n,.13)
    const prev=previous;previous=state
    if(!prev||seeking||prev.seeking)return
+   if(state.office&&freedom>.15){
+     if(prev.flight<.45&&freedom>=.45)play('coo',10.04,.87,.74,.97,.13)
+     if(Math.floor(wall*2.02)!==Math.floor(prev.wall*2.02)&&rnd()>.46)play('feather',13.59,.49,.73*freedom,.73+.23*rnd(),rnd()-.5)
+   }
    const ds=s-prev.s,dt=t-prev.t,delta=wall-prev.wall
    const through=q=>ds>0&&ds<.18&&prev.s>=0&&prev.s<q&&s>=q
    const pass=q=>dt>0&&dt<.18&&prev.t<q&&t>=q
@@ -167,7 +172,15 @@ export function mix(ctx,bank,report=()=>{}){
    if(through(118.87))play('lid',16.18,.66,.88,.78,.02,.32)
  }
  function hush(pause){master.gain.setTargetAtTime(pause?0:.89,ctx.currentTime,.043)}
- return {frame,mouse,hush}
+ function physical(kind,pan=0,gain=1){
+   n=ctx.currentTime
+   if(kind==='tick')play('typing',34.227,.15,.55*gain,.86+.22*rnd(),pan,.71,0,4180)
+   if(kind==='chair'){play('seat',53.15,.71,.52,.66,-.13,.37,0,1590);play('wheels',54.94,.56,.32,.69,.24,.32,.31,840)}
+   if(kind==='foot'){play('shoe',55.48,.28,.49,.67+.15*rnd(),pan,.38,0,856);play('sole',13.58,.42,.74,.84+.16*rnd(),pan,.24,.038,1840)}
+   if(kind==='cloth')play('cloth',16.22,.51,.91,.71,pan)
+   if(kind==='stop')play('relay',55.436,.51,.68,.85,pan,.54)
+ }
+ return {frame,mouse,hush,physical}
 }
 export function soundstage(){
  let ac,stage,paused=false,pending=false
@@ -180,5 +193,5 @@ export function soundstage(){
    ac.decodeAudioData(bytes.buffer).then(buf=>{stage=mix(ac,buf);stage.hush(paused);if(pending&&!paused)stage.mouse()}).catch(e=>console.warn('Foley decode failed',e))
    document.addEventListener('visibilitychange',()=>document.hidden?ac.suspend():ac.resume())
  }
- return {start,mouse:()=>{if(stage)stage.mouse();else pending=true},frame:q=>stage?.frame(q),pause:b=>{if(b!==paused){paused=b;stage?.hush(b)}}}
+ return {start,physical:(...a)=>stage?.physical(...a),mouse:()=>{if(stage)stage.mouse();else pending=true},frame:q=>stage?.frame(q),pause:b=>{if(b!==paused){paused=b;stage?.hush(b)}}}
 }

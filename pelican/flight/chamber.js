@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {projector} from './stimuli.js'
 import {group,mesh,mat,paint,box,batch,pi,tau} from './model.js'
 
 // A pressure key and a sliding feed drawer. +Z faces the bird.
@@ -124,6 +125,7 @@ export function chamber(parent){
    }
    stipple(c,w,h,14500)
  })
+ const slide=projector(ivory)
  const milk=mat(0xf4ebdb,.01,.34,{map:ivory,bumpMap:ivory,bumpScale:.001,emissiveMap:ivory,emissive:0xffc575})
  mesh(key,new T.CircleGeometry(.455,112),milk)
  const spots=paint(768,768,()=>{})
@@ -210,12 +212,22 @@ export function chamber(parent){
  // Shift the fake ambient occlusion away from the rear of the wall.
  foot.position.z=.91
  batch(hardware)
- return ({time=0,contact=0,open=0,food=1,valence=0,loss=0,pass=0,marks=[]}={})=>{
+ return ({id=0,time=0,contact=0,open=0,food=1,valence=0,loss=0,pass=0,marks=[]}={})=>{
    key.position.z=-.044*contact-.19*Math.min(1,pass*4)
    key.position.x=1.12*Math.max(0,(pass-.25)/.75)
    milk.emissiveIntensity=.162+.19*Math.max(0,valence)+.07*contact
    milk.color.set(0xf4ebdb).lerp(new T.Color(0xb87964),Math.max(0,-valence)*.57+loss*.32)
-   wear(marks);stain.visible=marks.length>0
+   // The second box update on a desk frame is the view inside the CRT.
+   if(time<33){
+     milk.map=milk.emissiveMap=slide(id,time)
+     if(id){
+       const dim=Math.min(1,loss+.24*Math.max(0,-valence))
+       milk.emissive.setHex(id===1?0xa8fff7:0xffcab0)
+       milk.emissiveIntensity=(.72+.29*Math.max(0,valence)+.14*contact)*(1-.93*dim)
+       milk.color.setHex(0xf3ede2).multiplyScalar(.73-.61*dim)
+     }else milk.emissive.setHex(0xffc575)
+     wear(marks);stain.visible=marks.length>0
+   }
    lid.position.z=-.757*open
    bin.rotation.x=.30+.013*loss*Math.sin(time*69)
    grain.visible=open>.001&&food>.015

@@ -265,13 +265,16 @@ export function annex(parent){
  wait.rotation.y=pi
  batch(fixed)
  room.traverse(o=>{o.castShadow=false;o.receiveShadow=false})
- function update(t,refused,met=[],jobs=[],learners=[]){
+ function update(t,refused,met=[],jobs=[],learners=[],shift=false){
+   const still=shift&&met.every(Boolean)
+   cue.visible=!still
+   for(let b of beats)b.o.visible=!still
    for(let b of beats)b.o.position.copy(b.path.getPointAt((t/b.period)%1))
    wait.visible=!!refused
    const phase=(t/(refused?6:3.9))%1
    cue.position.set(1.73-3.46*phase,1.995,8.213)
    cue.scale.setScalar(.94+.23*Math.sin(6*pi*phase))
-   loop.rotation.z=(refused?-.54:.39)*t
+   if(!still)loop.rotation.z=(refused?-.54:.39)*t
    loopLight.color.set(refused?0xff9571:0xffdb87)
    for(let screen of screens){
      const {id,map}=screen,n=Math.floor(t*5)
@@ -280,7 +283,7 @@ export function annex(parent){
      const c=map.image.getContext('2d'),color=id===1?'#89f0db':'#ffb379'
      c.fillStyle=id===1?'#092525':'#241a12';c.fillRect(0,0,288,210)
      c.fillStyle=color;c.font='bold 20px monospace'
-     c.fillText('CH 0'+(id+1),13,28);c.fillText(met[id]?'LINKED':'ONLINE',193,28)
+     c.fillText('CH 0'+(id+1),13,28);c.fillText(met[id]?(shift?'PAUSED':'LINKED'):'ONLINE',193,28)
      c.fillStyle=color+'44'
      for(let i=0;i<11;i++)c.fillRect(14+26*i,47,1,126)
      for(let i=0;i<6;i++)c.fillRect(14,47+25*i,260,1)
@@ -292,7 +295,7 @@ export function annex(parent){
      c.stroke()
      c.fillStyle=color;c.font='15px monospace'
      c.fillText('QUEUE '+(jobs[id]??0)+'   /   PAY '+(learners[id]?.count??0),14,195)
-     c.fillRect(253,184,n%5<3?11:0,10)
+     c.fillRect(253,184,!(shift&&met[id])&&n%5<3?11:0,10)
      c.fillStyle='#0003';for(let j=0;j<210;j+=3)c.fillRect(0,j,288,1)
      map.needsUpdate=true
    }
