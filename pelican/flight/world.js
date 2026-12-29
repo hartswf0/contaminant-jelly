@@ -13,7 +13,7 @@ import {steamer} from './steamer.js'
 import {airframe} from './frame.js'
 import {passage,flare} from './passage.js'
 const $=x=>document.getElementById(x),c=$('stage'),lab=location.hash==='#render'
-const calm=["","#fly","#office","#brain","#loop","#watch","#final","#birds","#test14","#test13"].includes(location.hash)
+const calm=["","#readout","#fly","#office","#brain","#loop","#watch","#final","#birds","#test14","#test13"].includes(location.hash)
 const whole=calm||["#deep","#memory","#pulse","#return","#neuron","#test12"].includes(location.hash)
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),smooth=t=>(t=clamp(t),t*t*(3-2*t)),mix=(a,b,x)=>a+(b-a)*x
 let r

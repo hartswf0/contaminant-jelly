@@ -340,7 +340,7 @@ export function river(shared=null,interactive=false){
    if(second.visible)b(t,eye.z+22,m.valence)
    if(transfer&&transfer.u<61){
      terminal.awaken(transfer.feed,99)
-   }else if(cubicle.visible){
+    }else if(cubicle.visible&&!(floor?.stage==='readout'&&floor.station.channel!==0)){
      // The CRT sees the very same box, from beside the bird. No video plate.
      cubicle.visible=second.visible=false
      const k=t-echo;lead.visible=true;pigeon.pose(0,0,0,k,true);nearBill.visible=false;pigeon.root.visible=true
@@ -385,7 +385,7 @@ export function river(shared=null,interactive=false){
      door.visible=false;scene.fog.density=fog;first.visible=false;first.position.z=0;motes.position.z+=22*join;
      pigeon.root.position.copy(pos);cubicle.visible=true;second.visible=t<42;room.visible=false
    }
-   if(cubicle.visible&&floor)floor.pose(cam,hand)
+   if(cubicle.visible&&floor){floor.pose(cam,hand);floor.observe(r,scene)}
    const polish=transfer?1-S(transfer.u,42,43.9):0
    finish(scene,cam,air,live,live*(blink*.58+m.loss*.37),live*m.withdraw+desk*w.withdraw,live*m.valence+desk*w.valence,target,polish?transfer.feed:exit,polish|| (interactive&&t<33?S(t,30.93,31.93):S(t,63.54,64.9)))
    if(!target&&!interactive)audio.update(t,m,w)

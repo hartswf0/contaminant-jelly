@@ -1,6 +1,16 @@
 # Pelican · The Night Shift
 
-[Play the continuous journey](./index.html#watch) · [Watch from the final approach](./index.html#final) · [Start your shift](./index.html)
+[Play the continuous journey](./index.html#watch) · [Watch from the final approach](./index.html#final) · [Start your shift](./index.html) · [Readout station](./index.html#readout)
+
+## 04 · Readout
+
+Stand up and tap the yellow READOUT sign, or press 4 from the desk. Tap a name to follow that desk. Tap the CRT to lean in. Swipe sideways to switch feeds. The three drawings above the monitor are original studies based on the supplied teaching machine, pigeon apparatus and operant chamber references. Tap a sheet, a pinned reminder or the NOTES tab. Swipe across the eight index cards for the short version of [Who trained the operator?](./notes.html). Tap again to pull back.
+
+The paper runs downward. Each click steps the pen to the right. At the end of a row the pen returns left. PAY adds a red mark to the latest unpaid click and shortens the next three waiting intervals in this fictional office. You cannot pay twice for one response or restart a worker who has withdrawn. Desk 01 records your own game clicks and PAY attempts, even rejected ones. All three feeds are cameras in the scene. The record lasts for the session.
+
+Tap VISIT to walk to the selected desk. Swipe down or tap STEP BACK to leave. With a keyboard use 1–3, Enter for the monitor, N for notes, arrows to browse, Space to pay, E to visit and Escape to step back.
+
+## The shift
 
 Tap the moving ship on the desk monitor. Five hits or three consecutive misses start the pullback. Keep playing. Tap the ship on any of the three glass screens, then the ship out on the waves. Try tapping open water on either side. Watch the wing and listen for three beaks.
 

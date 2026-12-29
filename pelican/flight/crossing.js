@@ -1,4 +1,5 @@
 import {wideWater} from './wide-water.js'
+import {ledger} from './readout.js'
 import {shiftGame} from './shift-game.js'
 import {commons} from './commons.js'
 import {landfall} from './landfall.js'
@@ -21,7 +22,9 @@ function buffer(){
 }
 export function crossing(r,c,show,iris,sleep){
  const study=river(r,true),audio=soundstage(),view=buffer(),inside=buffer()
- const brain=mind(r),game=shiftGame(study,audio)
+ const records=ledger()
+ const recordPress=()=>records.note(0,records.time||0)
+ const brain=mind(r),game=shiftGame(study,audio,recordPress)
  study.setReplay(game.replay)
  const intro=location.hash===''||location.hash==='#office'
  let roundTrip=false,spared=false,spray=null,bay=null
@@ -238,7 +241,7 @@ export function crossing(r,c,show,iris,sleep){
    if(arrived){arrived=false;elapsed=wait}
    guided=false;lingering=0;mx=null;drag=null;az=0;resume()
    if(!floor){
-     floor=spare||commons(study.cubicle,study.memories,active,(kind,pan,gain)=>audio.physical(kind,pan,gain))
+     floor=spare||commons(study.cubicle,study.memories,active,(kind,pan,gain)=>audio.physical(kind,pan,gain),records)
      if(spare||floor.birds[0]!==active)floor.reset(active)
      spare=null;study.setFloor(floor)
    }
@@ -269,7 +272,11 @@ export function crossing(r,c,show,iris,sleep){
    const stage=vis?v<3.5?'meet':v<12.8?'worker-neuron':v<20?'synapse':v<37.1?'worker-memory':'withdraw':end?s.rest?'perch':s.flare>.05?'landing':floor.ending<7?'freedom':'flight':floor.stage
    if(c.dataset.stage!==stage){
      c.dataset.stage=stage;c.dataset.bird=String(1+(vis?id:active))
-     c.setAttribute('aria-label',end?'Drag to fly. Tap to flap. Hold still to return to the office. On deck tap a pigeon or the grain to remember.':vis?'Inside '+(floor.target===1?'Hana':'Jules')+'. Leave the key alone to refuse.':'Drag to look and hold to walk. Tap Hana or Jules or press 2 or 3. Press 1 to return.')
+     c.setAttribute('aria-label',stage==='readout'?'Readout. Tap a name to monitor, PAY to reward, VISIT to walk over. Tap paper or screen to inspect. Swipe down to leave.':end?'Drag to fly. Tap to flap. Hold still to return to the office. On deck tap a pigeon or the grain to remember.':vis?'Inside '+(floor.target===1?'Hana':'Jules')+'. Leave the key alone to refuse.':'Drag to look and hold to walk. Tap Hana or Jules or press 2 or 3. Press 4 for Readout or 1 to return.')
+   }
+   if(stage==='readout'){
+     const a=floor.station
+     Object.assign(c.dataset,{channel:a.channel+1,responses:a.track.count,paid:a.track.paid,detail:a.detail})
    }
    c.dataset.hands=floor.refused.map(v=>v?'0':'1').join('')
    if(end&&(!deck||v<4||v>41.35))openSea(view)
@@ -443,6 +450,7 @@ export function crossing(r,c,show,iris,sleep){
    }
    return
  }
+ if(location.hash==='#readout'){clock=26;select(0,false);elapsed=wait;draw();stand();floor.read()}
  if(location.hash==='#fly'){clock=26;select(0,false);elapsed=wait;draw();stand();floor.fly()}
  if(intro){clock=26;select(0,false);elapsed=wait;game.begin(0)}
  if(location.hash==='#final'){clock=26;select(0,true);elapsed=117;clicked=true}
@@ -543,7 +551,7 @@ export function crossing(r,c,show,iris,sleep){
    const dt=last?clamp((ms-last)*.001,0,.085):0;last=ms
    if(!document.hidden){
      if(game.g){
-       audio.pause(false);tickGame(dt);draw();requestAnimationFrame(advance);return
+       records.time=(records.time||0)+dt;audio.pause(false);tickGame(dt);draw();requestAnimationFrame(advance);return
      }
      if(walking()){
        wall+=dt;floor.tick(dt)
@@ -582,7 +590,7 @@ export function crossing(r,c,show,iris,sleep){
    if(!mx||clicked)return
    if(floor){floor.clear();floor.root.visible=false;spare=floor;study.setFloor(null);floor=null;delete c.dataset.hands}
    if(arrived){arrived=false;released=true}
-   audio.mouse();clicked=true;mx=null;resume()
+   recordPress();audio.mouse();clicked=true;mx=null;resume()
  }
  function press(x,y,held,was){
    if(held>.32&&!drag?.memory)return
@@ -696,11 +704,15 @@ export function crossing(r,c,show,iris,sleep){
    const k=e.key.toLowerCase()
    if(game.g){
      if(e.repeat)return
+     if(game.g.finish<0&&k==='4'){
+       start();game.stop();mx=[0,0];stand();floor.key('4',true);return
+     }
      if(game.g.finish<0&&['escape','w','e','arrowup'].includes(k)){start();game.g.withdraw=true}
      if([' ','enter'].includes(k)){start();e.preventDefault();game.fire(game.g.hover||game.g.ship)}
      return
    }
-   if(walking()){if(!e.repeat)floor.key(k,true);return}
+   if(walking()){if(!e.repeat){start();floor.key(k,true)}return}
+   if(mx&&k==='4'){start();stand();floor.key('4',true);return}
    if(mx&&['w','e','arrowup',' '].includes(k)){start();stand();return}
    if(e.repeat&&[' ','Enter','1','2','3'].includes(e.key))return
    if(e.key===' '){e.preventDefault();paused=!paused;start()}

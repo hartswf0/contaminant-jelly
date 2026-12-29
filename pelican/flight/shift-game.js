@@ -3,7 +3,7 @@ import {phosphor} from './phosphor.js'
 import * as T from 'three'
 const {min,max,sin,cos,abs}=Math
 const {smoothstep:S,lerp:L}=T.MathUtils
-export function shiftGame(study,audio){
+export function shiftGame(study,audio,recordPress=()=>{}){
  const screen=phosphor()
  const rolls=[null,null,null]
  let round=0,g=null,pending=null
@@ -37,6 +37,7 @@ export function shiftGame(study,audio){
    if(!q||!g||g.withdraw||g.since<.15)return false
    const {x,y}=q,dx=abs(x-g.ship.x),dy=y-g.ship.y
    const hit=dx<.218&&dy<.135&&dy>-(dx<.105?.155:.083)
+   recordPress()
    g.shots.push({x,y,t:g.t,hit,hits:g.hits+Number(hit),misses:hit?0:g.misses+1})
    if(g.shots.length>96)g.shots.shift()
    if(hit)g.hits++
