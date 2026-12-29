@@ -78,7 +78,7 @@ export function mix(ctx,bank,report=()=>{}){
    const blood=Math.exp(-((squeeze-.16)**2)*83)+.53*Math.exp(-((squeeze-.42)**2)*97)
    const bay=flying?windowed(t,12,20,46,57):1-ramp(s,2,6)+windowed(s,42,46,55,64)
    const freedom=state.flight||0
-   const inside=windowed(s,4,8,29,33)*(1-neural),desk=windowed(s,29.7,33.5,40,45)*(1-neural)*(1-freedom)+windowed(s,119,121.4,125.5,130)
+   const inside=windowed(s,4,8,29,33)*(1-neural)+(state.glass||0),desk=windowed(s,29.7,33.5,40,45)*(1-neural)*(1-freedom)*(1-(state.glass||0))+windowed(s,119,121.4,125.5,130)
    const open=flying?1:freedom+1-ramp(s,1,5)+windowed(s,42.5,46,96,97)+ramp(s,127,131)
    const ocean=open*(1-.89*bay),dive=windowed(s,82,96.5,96.62,97)
    const hull=windowed(s,98,109,113.1,116),deep=windowed(s,107,112,113,115)
@@ -174,6 +174,13 @@ export function mix(ctx,bank,report=()=>{}){
  function hush(pause){master.gain.setTargetAtTime(pause?0:.89,ctx.currentTime,.043)}
  function physical(kind,pan=0,gain=1){
    n=ctx.currentTime
+   if(kind==='beak')knock(0,pan,.83,false)
+   if(kind==='paid'){
+     play('chit',55.433,.184,.37,1.55,pan,.29)
+     play('token',49.24,.29,.76,1.19+.14*rnd(),pan,.32,.087)
+   }
+   if(kind==='water')play('splash',24.5,.45,.41,1.58,pan,.34,0,1650)
+   if(kind==='seed'){play('gate',55.16,.4,.62,.93,0);play('ration',49.21,1.67,1.19,.94,0,.43,.07)}
    if(kind==='perch'){
      play('claw',55.435,.16,.48,1.12,-.2,.14)
      play('claw',55.476,.14,.47,1.26,.28,.11,.056)

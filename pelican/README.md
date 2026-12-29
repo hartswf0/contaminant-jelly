@@ -1,5 +1,11 @@
 # Pelican · The Night Shift
 
+[Start your shift](./index.html)
+
+Tap the moving ship on the desk monitor. Fill five circles. Swipe up to leave the desk at any point before the fifth hit. On a keyboard, Enter or Space clicks and W gets you out of the chair. The page needs WebGL.
+
+The display, pressure key and three instrument screens share one moving board. The last five touches play back in profile. The next trip through the eye remembers up to twelve taps, including misses. Long intervals compress to fit the memory. You can change the reinforcement during recall. The workplace game and the connection between brains are fiction. The score drives the story, and the outside flight follows an authored path.
+
 [Full journey](./index.html#watch) · [Eye to brain](./index.html#brain) · [Fly alongside](./index.html#loop) · [At the glass](./index.html#birds) · [Long journey](./index.html#deep) · [Synapse](./index.html#neuron) · [From the monitor to the wing](./index.html#return) · [Enter the memory](./index.html#memory) · [Dual sensorium prompt](./sensorium.md) · [Research](./notes.html) · [Office](./index.html#desk) · [Office walk](./index.html#walk) · [Airframe](./index.html#world) · [Last thought](./index.html#wake)
 
 ## [Fly as a pigeon](./index.html#fly)
@@ -12,7 +18,7 @@ On a keyboard, steer with arrows or WASD, flap or launch with Space, and recall 
 
 ## [Leave the desk](./index.html#office)
 
-Tap anywhere away from your mouse or swipe up to stand. At the desk in the full journey, do this before the automatic click. Drag to look. Hold to walk forward, drag the lower left corner to move, or tap the floor. Tap a name on the overhead sign or a worker to walk over and enter their eye. On a keyboard, stand with W, walk with WASD, turn with the arrows and visit desks with 1, 2 or 3.
+Swipe up to stand. At the desk in the full journey, do this before the automatic click. Drag to look. Hold to walk forward, drag the lower left corner to move, or tap the floor. Tap a name on the overhead sign or a worker to walk over and enter their eye. On a keyboard, stand with W, walk with WASD, turn with the arrows and visit desks with 1, 2 or 3.
 
 The first pigeon remembers a pale freighter moving across dark ground glass. Hana remembers a ship crossing a blue-green sea. Jules remembers three models on a rotating table. Each pair of brains shares the timing of a different sequence of rewards and withdrawals. If you started by choosing a pigeon in the main journey, the other two memories belong to the remaining workers.
 
@@ -20,9 +26,9 @@ Leave the training image untouched and the worker takes their hand off the mouse
 
 ## Full journey
 
-Open the page or [watch](./index.html#watch) for a continuous 3 minute 22 second passage. Tap the sea once to enable stereo sound. At 26 seconds the camera enters a pigeon’s eye. The view moves past the optic lobe, along dendrites and into a chemical synapse before opening into the bird’s first-person training. The timing of the outcomes returns in the worker’s cell. The camera draws back from the human brain into the office. The worker waits at the desk for 4½ seconds, clicks and sends the view back through the CRT. The glider passes through the final approach, the imagined impact, the hold and a blink back to the desk. The next circuit follows the next bird.
+Use [watch](./index.html#watch) for a continuous 3 minute 22 second passage. Tap the sea once to enable stereo sound. At 26 seconds the camera enters a pigeon’s eye. The view moves past the optic lobe, along dendrites and into a chemical synapse before opening into the bird’s first-person training. The timing of the outcomes returns in the worker’s cell. The camera draws back from the human brain into the office. The worker waits at the desk for 4½ seconds, clicks and sends the view back through the CRT. The glider passes through the final approach, the imagined impact, the hold and a blink back to the desk. The next circuit follows the next bird.
 
-On the default page, choosing a bird takes over the journey. The desk then waits for you. The [watch link](./index.html#watch) keeps the automatic click even if you change birds. Use [At the glass](./index.html#birds) for manual entry or [Fly alongside](./index.html#loop) to stay beside the aircraft.
+On the default page, choosing a bird takes over the journey. The desk then waits for you. The [watch link](./index.html#watch) keeps the automatic click even if you change birds. Tap the CRT while seated to play instead. Use [At the glass](./index.html#birds) for manual entry or [Fly alongside](./index.html#loop) to stay beside the aircraft.
 
 ## Two brains
 

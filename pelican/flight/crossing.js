@@ -1,3 +1,4 @@
+import {shiftGame} from './shift-game.js'
 import {commons} from './commons.js'
 import {landfall} from './landfall.js'
 import {mind} from './mind.js'
@@ -19,7 +20,10 @@ function buffer(){
 }
 export function crossing(r,c,show,iris,sleep){
  const study=river(r,true),audio=soundstage(),view=buffer(),inside=buffer()
- const brain=mind(r)
+ const brain=mind(r),game=shiftGame(study,audio)
+ study.setReplay(game.replay)
+ const intro=location.hash===''||location.hash==='#office'
+ let replayNext=false
  const test=location.hash==='#test14'
  const automatic=!['#birds','#loop'].includes(location.hash)
  let guided=false,lingering=0,nextBird=0,seeking=false,plates=null
@@ -41,6 +45,19 @@ export function crossing(r,c,show,iris,sleep){
    const a=fall<0?-1:fall<=16?7.7*fall/16:7.7+(fall-16)*.84
    const still=returning?1-S(t,37,39):S(entry,0,3)
    show({age,k,time:air,bird:id,clock:a,still},({scene,plane,boat,cells,cam,aspect,air:body})=>{
+     for(const {face} of cells){
+       if(returning&&game.rolls[id]&&!face.userData.fade){
+         // The paper ship on each key develops into the moving sea.
+         const fade=face.userData.fade={value:0}
+         face.material.onBeforeCompile=shader=>{
+           Object.assign(shader.uniforms,{shiftMap:{value:game.map},exposure:fade})
+           shader.fragmentShader='uniform sampler2D shiftMap; uniform float exposure;\n'+shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+             if(exposure>0.)diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(shiftMap,vMapUv).rgb,exposure);`)
+         }
+         face.material.needsUpdate=true
+       }
+       if(face.userData.fade)face.userData.fade.value=returning&&game.rolls[id]?1-S(t,37.24,41.3):0
+     }
      const lift=S(t,15,21)*(1-S(t,60,65))
      body.cut.setFromNormalAndCoplanarPoint(V(0,-1,0).applyQuaternion(plane.quaternion),plane.localToWorld(V(-1.38,.34-.68*lift,0)))
      const [,x,y,z,yaw,elev,range,scale]=track(t)
@@ -162,6 +179,11 @@ export function crossing(r,c,show,iris,sleep){
  const monitorTime=u=>56.4+8.6*(u/12)
  function draw(){
    plates=null;picture()
+   if(game.g){
+     const g=game.g
+     audio.frame({s:34,journey:74,id:active,wall,az:0,t:26,waiting:g.focus<.55,office:true,glass:g.focus})
+     return
+   }
    if(walking()){
      const {s:air,v,vis,end,deck,id,memory}=passage(),mem=study.memories[id]
      const training=vis&&v>=19.95&&v<=37.3
@@ -179,6 +201,19 @@ export function crossing(r,c,show,iris,sleep){
    if(width!==innerWidth||height!==innerHeight)resize()
    hit=null;mx=null
    for(const g of iris.gates)g.gate.visible=false
+   if(game.g){
+     const g=game.g,stage=g.finish>7?'bay':g.finish>=0?'reward':g.focus>.55?'peck':g.shots.length?'focus':'desk'
+     if(c.dataset.stage!==stage){
+       c.dataset.stage=stage;c.dataset.bird=String(active+1)
+       c.setAttribute('aria-label','Tap the moving ship five times. Swipe up to leave the desk.')
+     }
+     c.dataset.score=String(g.hits)
+     const map=game.draw()
+     if(g.finish>7)watch(26+11*S(g.finish,7,11.5),.9+.74*(clock+offset+86+g.finish-11.5),view,0,true)
+     study.play(g,map,inside,g.finish>7?view.texture:null)
+     return
+   }
+   delete c.dataset.score
    if(walking()){workplace();return}
    const u=elapsed,s=localTime(u),air=.9+.74*(clock+offset)
    const stage=chosen===null?'flight':u<7?'eye':u<13?'brain':u<21?'neuron':u<31?'synapse':u<57?'memory':u<65?'replay':u<74?'cortex':!clicked?'desk':s<back?'monitor':s<sea?'wing':s<impact?'approach':s<blink?'ship':'return'
@@ -245,6 +280,18 @@ export function crossing(r,c,show,iris,sleep){
  let last=0,drag=null,paused=!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
  let dirty=true,look=0,scrub=0,started=false
  if(test){
+   window.play19=(dt=0,key=0)=>{
+     if(chosen===null&&clock===0){clock=26;select(0);elapsed=wait;game.begin(0)}
+     if(game.g&&key)game.fire(key===1?game.g.ship:{x:.18,y:.63})
+     while(dt>.00001){
+       const h=min(.05,dt)
+       if(game.g)tickGame(h)
+       else {wall+=h;move(h,h)}
+       dt-=h
+     }
+     draw()
+     return [c.dataset.stage,game.g?.hits,game.g?.finish,game.g?.ship,elapsed]
+   }
    window.rehearse=(seconds,digit=0)=>{
      if(chosen===null){clock=26;select(0,false);elapsed=wait;draw();stand()}
      if(digit===9)floor.fly()
@@ -263,7 +310,7 @@ export function crossing(r,c,show,iris,sleep){
    return
  }
  if(location.hash==='#fly'){clock=26;select(0,false);elapsed=wait;draw();stand();floor.fly()}
- if(location.hash==='#office'){clock=26;select(0,false);elapsed=wait}
+ if(intro){clock=26;select(0,false);elapsed=wait;game.begin(0)}
  if(location.hash==='#brain'){clock=26;select(0,true);elapsed=3.65}
  const ray=new T.Raycaster()
  const pixel=(v,cam)=>{const p=v.project(cam);return [(p.x+1)*width*.5,(1-p.y)*height*.5]}
@@ -305,11 +352,13 @@ export function crossing(r,c,show,iris,sleep){
    if(u<0){
      chosen=null;clock+=u;elapsed=0;clicked=false;active=0;mx=null
    }else if(u>=end){
-     nextBird=(active+1)%3;offset+=clock+end;clock=u-end
+     nextBird=replayNext?active:(active+1)%3;replayNext=false;offset+=clock+end;clock=u-end
      chosen=null;elapsed=0;active=0;clicked=false;mx=null
    }else if(u>=wait&&!clicked){
      elapsed=wait;scrub=0
-     if(guided&&mx&&dt>0){
+     if(!test&&location.hash!=='#watch'&&!floor&&!game.g){
+       game.begin(active);guided=false;az=0;drag=null;resume()
+     }else if(guided&&mx&&dt>0){
        lingering+=dt
        if(lingering>=4.5)commit()
      }
@@ -318,9 +367,20 @@ export function crossing(r,c,show,iris,sleep){
      elapsed=u
    }
  }
+ function tickGame(dt){
+   wall+=dt
+   const result=game.step(dt)
+   if(!result)return
+   drag=null;game.stop();resume()
+   if(result==='stand'){mx=[0,0];stand()}
+   else {replayNext=true;elapsed=86;clicked=true;mx=null}
+ }
  function advance(ms){
    const dt=last?clamp((ms-last)*.001,0,.085):0;last=ms
    if(!document.hidden){
+     if(game.g){
+       audio.pause(false);tickGame(dt);draw();requestAnimationFrame(advance);return
+     }
      if(walking()){
        wall+=dt;floor.tick(dt)
        if(!walking())study.select(active)
@@ -355,6 +415,9 @@ export function crossing(r,c,show,iris,sleep){
      if(id>=0){select(id,location.hash==="#watch");resume();return}
    }
    if(mx){
+     if(!floor&&study.deskHit(x,y)){
+       guided=false;az=0;game.begin(active);resume();return
+     }
      const wide=min(width,height)
      const radius=clamp(wide*.15,48,118)
      if(Math.hypot(x-mx[0],(y-mx[1])*.77)<radius)commit()
@@ -374,6 +437,13 @@ export function crossing(r,c,show,iris,sleep){
  }
  c.onpointermove=e=>{
    if(walking()){floor.pointer(e,'move');return}
+   if(game.g){
+     const g=game.g
+     if(!g.sealed&&drag&&drag.y-e.clientY>max(56,height*.15)){g.withdraw=true;return}
+     if(e.pointerType==='mouse'||drag)g.hover=study.gameHit(e.clientX,e.clientY)
+     c.style.cursor=g.hover?'crosshair':'default'
+     return
+   }
    if(mx&&drag&&drag.y-e.clientY>20){stand();return}
    if(!drag){
      if(e.pointerType==='mouse')c.style.cursor=mx&&Math.hypot(mx[0]-e.clientX,mx[1]-e.clientY)<105||pick(e.clientX,e.clientY)>=0?'pointer':'grab'
@@ -389,13 +459,29 @@ export function crossing(r,c,show,iris,sleep){
  c.onpointerup=e=>{
    if(walking()){floor.pointer(e,'up');return}
    if(drag?.id!==e.pointerId)return
+   if(game.g){
+     const g=game.g,q=study.gameHit(e.clientX,e.clientY)
+     if(q)game.fire(q)
+     else if(!g.sealed){
+       const m=study.mouse()
+       if(g.focus===0&&Math.hypot(e.clientX-m[0],e.clientY-m[1])<52)game.fire(g.ship)
+       else if(g.zoom<.92||e.clientY>height*.85||e.clientY<height*.15)g.withdraw=true
+     }
+     g.hover=null;drag=null;return
+   }
    if(drag.d<10)press(e.clientX,e.clientY,(performance.now()-drag.at)*.001,drag.was)
    drag=null
  }
  c.onpointercancel=onblur=()=>{floor?.clear();drag=null;look=scrub=0}
- c.onwheel=e=>{e.preventDefault();if(walking())return;scrub=clamp(scrub+e.deltaY*.011,-18,18)}
+ c.onwheel=e=>{e.preventDefault();if(walking()||game.g)return;scrub=clamp(scrub+e.deltaY*.011,-18,18)}
  onkeydown=e=>{
    const k=e.key.toLowerCase()
+   if(game.g){
+     if(e.repeat||game.g.sealed)return
+     if(['escape','w','e','arrowup'].includes(k)){start();game.g.withdraw=true}
+     if([' ','enter'].includes(k)){start();e.preventDefault();game.fire(game.g.hover||game.g.ship)}
+     return
+   }
    if(walking()){if(!e.repeat)floor.key(k,true);return}
    if(mx&&['w','e','arrowup',' '].includes(k)){start();stand();return}
    if(e.repeat&&[' ','Enter','1','2','3'].includes(e.key))return

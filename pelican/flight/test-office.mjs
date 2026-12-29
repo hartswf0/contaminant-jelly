@@ -53,3 +53,23 @@ key('1');advance(9);expect('desk')
 key('Enter');advance(1);expect('monitor')
 advance(13);expect('wing')
 console.log('The three workers stop. The room can reopen. The mouse resumes flight.')
+
+// Start the published entry page again. Use screen coordinates on the actual
+// glass, with one deliberate miss. No direct calls to the scorer.
+location.hash=''
+new Function(result.outputFiles[0].text)()
+advance(3.12);expect('desk')
+for(const [x,y,score] of [[248,358,1],[96,421,1],[156,320,2],[139,345,3],[142,378,4],[151,381,5]]){
+  tap(x,y);advance(1.04);assert.equal(+c.dataset.score,score)
+}
+advance(3.04);expect('reward')
+advance(5);expect('bay')
+advance(4.16);expect('wing')
+advance(87);expect('flight')
+advance(26);expect('eye')
+assert.equal(c.dataset.bird,'1')
+advance(31);expect('memory')
+advance(38);expect('cortex')
+advance(3.2);expect('desk')
+assert.equal(c.dataset.score,'0')
+console.log('The taps enter the same bird’s memory and the next shift opens.')

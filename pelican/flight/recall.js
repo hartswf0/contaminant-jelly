@@ -28,6 +28,10 @@ export function record(id=0){
  function rebuild(){histories=[train(false),train(true)]}
  rebuild()
  return {
+  remember(contacts){
+    events.splice(0,events.length,...contacts.map(({at,r})=>({at,r})))
+    rebuild()
+  },
   get traces(){return histories},
   write(t,r){
     if(t>=echo)t-=echo

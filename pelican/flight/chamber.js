@@ -212,7 +212,12 @@ export function chamber(parent){
  // Shift the fake ambient occlusion away from the rear of the wall.
  foot.position.z=.91
  batch(hardware)
- return ({id=0,time=0,contact=0,open=0,food=1,valence=0,loss=0,pass=0,marks=[]}={})=>{
+ const scope=new T.CircleGeometry(.454,112)
+ const sheetUV=scope.attributes.uv
+ for(let i=0;i<sheetUV.count;i++)sheetUV.setY(i,(sheetUV.getY(i)-.5)*4/3+.5)
+ const play=mesh(key,scope,new T.MeshBasicMaterial({color:0xffffff}),0,0,.002)
+ const update=({id=0,time=0,contact=0,open=0,food=1,valence=0,loss=0,pass=0,marks=[]}={})=>{
+   play.visible=false
    key.position.z=-.044*contact-.19*Math.min(1,pass*4)
    key.position.x=1.12*Math.max(0,(pass-.25)/.75)
    milk.emissiveIntensity=.162+.19*Math.max(0,valence)+.07*contact
@@ -247,4 +252,11 @@ export function chamber(parent){
      grain.instanceMatrix.needsUpdate=true
    }
  }
+ update.project=map=>{
+   play.visible=true
+   if(!play.material.map)play.material.needsUpdate=true
+   play.material.map=map
+   return play
+ }
+ return update
 }

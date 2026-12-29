@@ -130,7 +130,85 @@ export function river(shared=null,interactive=false){
     fragmentShader:'uniform sampler2D outlook;uniform vec2 dims;void main(){gl_FragColor=texture2D(outlook,gl_FragCoord.xy/dims);\n#include <colorspace_fragment>\n}'
  }))
  scene.add(door)
+ // Two renderings of the same phosphor sheet share one input coordinate space.
+ const deskBill=bill(cubicle)
+ const sight=new T.PerspectiveCamera(),ray=new T.Raycaster()
+ let face=null,replay=null
+ function deskHit(x,y){
+   ray.setFromCamera(new T.Vector2(2*x/width-1,1-2*y/height),cam)
+   terminal.face.updateWorldMatrix(true,false)
+   return ray.intersectObject(terminal.face,false).length>0
+ }
+ function gameHit(x,y){
+   if(!face)return null
+   ray.setFromCamera(new T.Vector2(2*x/width-1,1-2*y/height),sight)
+   const v=ray.intersectObject(face,false)[0]?.uv
+   return v&&v.y>=0&&v.y<=1?{x:v.x,y:1-v.y}:null
+ }
+ function play(g,map,under,exit){
+   if(width!==innerWidth||height!==innerHeight)size()
+   const f=g.finish,k=S(g.focus,.49,.93),wide=min(.883*cam.aspect,1.02)
+   const portrait=clamp((1-cam.aspect)/.55,0,1)
+   first.visible=second.visible=motes.visible=door.visible=false
+   scene.fog.density=.008
+   blend.value=0;res.value.set(c.width,c.height)
+   cam.near=.004
+   function point(target,obj){
+     cam.lookAt(target);cam.updateProjectionMatrix();cam.updateMatrixWorld(true)
+     if(obj){face=obj;face.updateWorldMatrix(true,false);sight.copy(cam)}
+   }
+   const distance=w=>w/(2*Math.tan(cam.fov*pi/360)*wide)
+   terminal.badge(g.focus>.7||g.round>1)
+   const s=g.contact,x=(g.x-.5)*.908*s,y=(.5-g.y)*.681*s,z=.003-.044*s*.38
+   const drop=(.31+.77*(1-S(g.focus,.02,.48))+.63*g.open)*(1-s)
+   deskBill.visible=g.focus>.04&&g.zoom>.79
+   if(deskBill.visible){
+     const ratio=.378/.908
+     deskBill.position.set(x*ratio,1.06+(y-drop)*ratio,-.104+ratio*L(.3,.003,s))
+     deskBill.rotation.set(.99,-x*.62,0,'YXZ')
+     deskBill.scale.set(ratio,ratio,1.45*ratio)
+   }
+   if(k<1){
+     room.visible=false;cubicle.visible=true
+     terminal.awaken(map,99);terminal.press(g.t,g.since,true)
+     hand.root.visible=true
+     hand(56.4,exp(-6*g.since)*min(1,g.since*36),.37+.32*cos(g.t*2.1))
+     deposit({food:.18+g.hits*.155})
+     const center=cubicle.localToWorld(V(0,1.06,-.104))
+     cam.fov=53+12*portrait
+     cam.position.set(.1,.31,-31.05).lerp(center.clone().add(V(0,0,distance(.378*3.8))),g.zoom)
+     point(V(.035,-.91,-34.48).lerp(center,g.zoom),k<.5&&terminal.face)
+     finish(scene,cam,g.t,0,0,0,0,k>0?under:null)
+   }
+   if(k===0)return
+   room.visible=true;cubicle.visible=false
+   const a=g.reveal,d=S(f,6.31,9.23)
+   box({id:active,time:27,contact:s*.38,open:g.open,food:1,pass:g.door})
+   const key=box.project(map)
+   warm.intensity=1.4;hopper.intensity=1.38*g.open
+   nearBill.visible=a<.25
+   nearBill.rotation.set(.99,-x*.62,0,'YXZ');nearBill.scale.z=1.45
+   nearBill.position.set(x,y-drop,L(.3,z,s))
+   pigeon.root.visible=!nearBill.visible;lead.visible=true
+   pigeon.root.position.set(x+1.74*S(f,6.69,8.64),y-.91*g.open+.016*sin(5*g.t)*(1-s),L(.59-.13*g.open,z,s))
+   pigeon.pose(0,0,0,g.t,true)
+   const size=1+.18*S(g.focus,.77,1)
+   cam.fov=53+12*portrait+10*a*portrait*(1-d)
+   cam.position.set(0,.005*sin(2*g.t),-12+distance(.908)*size)
+      .lerp(V(-1.61-.63*portrait,.31,-10.53),a)
+      .lerp(V(0,0,-11.37),d)
+   cam.position.z-=.56*S(f,9.12,11.5)
+   point(V(0,-.66*g.open,-12+.48*a).lerp(V(0,0,-13),d),k>=.5&&key)
+   if(exit){
+     door.visible=true;door.position.z=-12.24
+     door.material.uniforms.outlook.value=exit
+     door.material.uniforms.dims.value.set(c.width,c.height)
+   }
+   finish(scene,cam,g.t,k*(1-a),0,0,0,null,k<1?under.texture:exit,k<1?1-k:S(f,9.47,11.5))
+ }
  function draw(t,air=t,exit=null,target=null,lookX=0,lookY=0,wake=0){
+   terminal.badge(true);deskBill.visible=false
+   motes.visible=true;nearBill.rotation.set(0,0,0);terminal.awaken(screen.texture,99)
    if(shared){yaw=lookX;pitch=lookY}
    door.visible=false
    if(width!==innerWidth||height!==innerHeight)size()
@@ -156,12 +234,14 @@ export function river(shared=null,interactive=false){
    const seedDip=m.dip*(.78+.22*cos(14*m.since))
    const move=.08*sin(t*2.7)+.055*sin(t*1.41)
    const gap=(interactive?1.28:1.65)+move-.53*m.valence+.24*m.withdraw-.24*m.anticipation
-   const x=(.08*sin(t*1.66)+.15*m.withdraw)*(1-stroke)
+   const roll=replay?.(active,t)
+   const x=(roll?(roll.x-.5)*.908*stroke:0)+(.08*sin(t*1.66)+.15*m.withdraw)*(1-stroke)
    const z=L(L(gap,.448,seedDip),-.01*m.contact,interactive?S(stroke,0,1):stroke)
-   const y=-.033-.041*cos(3.71*t)*(1-stroke)-.92*seedDip+.09*m.withdraw
+   const y=(roll?(.5-roll.y)*.681*stroke+.033*stroke:0)-.033-.041*cos(3.71*t)*(1-stroke)-.92*seedDip+.09*m.withdraw
    pigeon.root.position.set(x,y,z);lead.visible=false;pigeon.pose(0,0,0,t)
    const pass=S(t,29.14,30.83)
    box({...m,id:active,time:t,pass})
+   if(roll)box.project(roll.map)
    warm.intensity=1.12+.74*m.valence-.48*m.loss+.11*sin(t*1.8)
    hopper.intensity=m.open*(.89+.37*m.food)
    let blink=exp(-(((m.since-.08)/.109)**2))
@@ -253,7 +333,7 @@ export function river(shared=null,interactive=false){
    const at=terminal.mouse.localToWorld(V(0,.063,-.012)).project(cam)
    return [(at.x+1)*.5*innerWidth,(1-at.y)*.5*innerHeight]
  }
- if(shared)return {draw,memories,cubicle,setFloor(f){floor=f},get memory(){return memory},audio,select,mouse}
+ if(shared)return {draw,play,deskHit,gameHit,setReplay(fn){replay=fn},memories,cubicle,setFloor(f){floor=f},get memory(){return memory},audio,select,mouse}
  if(test){window.frame11=draw;window.recall11=memory;return}
  let t=0,last=0,now=0,travel=0,drag=null,rest=0,reverse=false,freeze=false
  function run(ms){

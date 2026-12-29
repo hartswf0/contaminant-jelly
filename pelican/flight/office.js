@@ -16,7 +16,7 @@ function terminal(p){
  }
  glass.computeVertexNormals()
  let screen=unlit(0xffffff,{map})
- mesh(p,glass,screen,0,1.06,-.104)
+ const face=mesh(p,glass,screen,0,1.06,-.104)
  // Keep the same glass geometry under the other side's moving picture.
  const overlay=paint(640,480,()=>{})
  overlay.generateMipmaps=false;overlay.minFilter=T.LinearFilter
@@ -46,7 +46,7 @@ function terminal(p){
  const back=c.createRadialGradient(310,226,18,310,226,365)
  back.addColorStop(0,'#103e2e');back.addColorStop(.76,'#062c24');back.addColorStop(1,'#01120e')
  let last=-1
- return {screen,awaken,refresh(t,age){
+ return {face,screen,awaken,refresh(t,age){
    if(shift)return
    let frame=Math.floor(t*14)
    if(last===frame)return
@@ -189,7 +189,7 @@ export function office(parent){
    for(let i=0;i<28;i++){c.fillStyle='#c3b9a6';c.fillRect(8,i*18+7,7,7);c.fillRect(w-15,i*18+7,7,7)}
  })})
  // The same three employees, reduced to ID photographs on a time card.
- const roost=mat(0xffffff,0,.81,{map:paint(600,392,(c,w,h)=>{
+ const staff=avian=>paint(600,392,(c,w,h)=>{
    c.fillStyle='#f3e8cb';c.fillRect(0,0,w,h)
    c.fillStyle='#172c29';c.fillRect(16,18,568,62)
    c.font='bold 41px monospace';c.fillStyle='#f6eace';c.fillText('NIGHT STAFF',36,64)
@@ -198,6 +198,7 @@ export function office(parent){
     let x=30+j*185
     c.fillStyle=['#999e9a','#6f989f','#c39c69'][j];c.fillRect(x,104,165,178)
     c.fillStyle=['#414954','#2d424b','#564438'][j]
+    if(avian){
     c.beginPath();c.ellipse(x+72,244,52,77,-.11,0,tau);c.fill()
     c.beginPath();c.arc(x+77,175+j*4,46,0,tau);c.fill()
     c.fillStyle='#2a2421';c.beginPath();c.moveTo(x+112,181);c.lineTo(x+150,199+j*3);c.lineTo(x+104,202+j*4);c.fill()
@@ -205,6 +206,22 @@ export function office(parent){
     c.fillStyle='#ebad48';c.beginPath();c.arc(x+88,164+j*4,11,0,tau);c.fill()
     c.fillStyle='#1b1915';c.beginPath();c.arc(x+88,164+j*4,6,0,tau);c.fill()
     c.fillStyle='#eae2c8';c.fillRect(x+88,161+j*4,3,3)
+    }else{
+      // The badge changes only after the player has seen the feeder.
+      c.beginPath();c.ellipse(x+81,290,71,53,0,0,tau);c.fill()
+      c.fillRect(x+61,202,42,52)
+      if(j===1){c.beginPath();c.arc(x+55,159,29,0,tau);c.fill()}
+      c.beginPath();c.ellipse(x+79,175,42,49,0,0,tau);c.fill()
+      c.fillStyle=['#d09067','#f2c095','#995838'][j]
+      c.beginPath();c.ellipse(x+87,192,33,46,-.14,0,tau);c.fill()
+      c.beginPath();c.arc(x+56,194,10,0,tau);c.fill()
+      c.fillStyle='#302221';c.beginPath();c.ellipse(x+76,155,42,20,-.28,0,tau);c.fill()
+      c.fillRect(x+85,184,5,7);c.fillRect(x+108,184,5,7)
+      if(!j){c.strokeStyle='#111';c.lineWidth=4;c.strokeRect(x+72,176,27,21);c.strokeRect(x+101,176,21,21)}
+      c.fillRect(x+92,213,12,2)
+      c.fillStyle='#eae2c8';c.beginPath();c.moveTo(x+57,236);c.lineTo(x+87,269);c.lineTo(x+108,236);c.fill()
+      c.fillStyle='#f3e8cb';c.fillRect(x+10,282,146,70)
+    }
     c.fillStyle='#173b35';c.font='bold 31px monospace';c.fillText('0'+(j+1),x+6,319)
     c.fillStyle='#93512e';c.fillRect(x+71,297,80,19)
    }
@@ -214,7 +231,8 @@ export function office(parent){
     const x=26+i*3
     if(Math.sin(i*6.3543)*Math.cos(i*12.04)<0)c.fillRect(x,348,1+i%3,20)
    }
- })})
+ })
+ const portraits=[staff(false),staff(true)],roost=mat(0xffffff,0,.81,{map:portraits[1]})
  const card=plane(shell,roost,.542,1.181,-.512,.43,.281)
  card.rotation.z=-.045
  for(let x of [.37,.712])cyl(shell,clay,x,1.309-(x-.542)*.045,-.508,.009,.014,16).rotation.x=pi/2
@@ -259,7 +277,7 @@ export function office(parent){
  panel(.101,.88,-.092,.009,.004,.005,green)
  panel(-.157,.88,-.092,.073,.014,.005,coal,.003)
  for(let i=0;i<3;i++)panel(-.183+i*.007,.879,-.089,.005,.008,.003,[clay,ochre,cream][i])
- const crt=terminal(shell)
+ const crt=terminal(parent) // retain the live curved face for touch raycasts
  // Index tabs beside the glass, each one a different emulsion.
  for(let i=0;i<3;i++){
    let m=mat([0xc6c9c0,0x5897af,0xd79442][i],0,.68)
@@ -389,7 +407,7 @@ export function office(parent){
  let light=new T.PointLight(0x8affb3,.069,1.2,2)
  light.position.set(0,1.025,.085);parent.add(light)
  let shift=0
- return {glass:crt.screen,mouse,pad:V(.315,.804,.355),cable,awaken(texture,cycle=1){
+ return {badge(bird){roost.map=portraits[+bird]},face:crt.face,glass:crt.screen,mouse,pad:V(.315,.804,.355),cable,awaken(texture,cycle=1){
    shift=texture?Math.max(1,Math.floor(cycle)):0
    crt.awaken(texture,shift)
    light.color.setHex(shift?[0xbad9f2,0x94dfee,0xffc176][(shift-1)%3]:0x8affb3)
