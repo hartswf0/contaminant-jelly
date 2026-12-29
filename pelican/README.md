@@ -1,10 +1,16 @@
 # Pelican · The Night Shift
 
-[Fly alongside](./index.html#loop) · [At the glass](./index.html#birds) · [Long journey](./index.html#deep) · [Synapse](./index.html#neuron) · [From the monitor to the wing](./index.html#return) · [Enter the memory](./index.html#memory) · [Dual sensorium prompt](./sensorium.md) · [Research](./notes.html) · [Office](./index.html#desk) · [Office walk](./index.html#walk) · [Airframe](./index.html#world) · [Last thought](./index.html#wake)
+[Full journey](./index.html#watch) · [Fly alongside](./index.html#loop) · [At the glass](./index.html#birds) · [Long journey](./index.html#deep) · [Synapse](./index.html#neuron) · [From the monitor to the wing](./index.html#return) · [Enter the memory](./index.html#memory) · [Dual sensorium prompt](./sensorium.md) · [Research](./notes.html) · [Office](./index.html#desk) · [Office walk](./index.html#walk) · [Airframe](./index.html#world) · [Last thought](./index.html#wake)
+
+## Full journey
+
+Open the page or [watch](./index.html#watch) for a continuous 2 minute 42 second passage. Tap the sea once to enable stereo sound. At 26 seconds the camera enters a pigeon’s eye. The worker waits at the desk for 4½ seconds, clicks and sends the view back through the CRT. The glider passes through the final approach, the imagined impact, the hold and a blink back to the desk. The next circuit follows the next bird.
+
+On the default page, choosing a bird takes over the journey. The desk then waits for you. The [watch link](./index.html#watch) keeps the automatic click even if you change birds. Use [At the glass](./index.html#birds) for manual entry or [Fly alongside](./index.html#loop) to stay beside the aircraft.
 
 ## Alongside
 
-Leave the 72-second flight alone and the camera follows the glider past the ship, through the open bay, along the linkage and out to the wing. Tap a bird’s head or jacket while the bay is open to enter its eye. [At the glass](./index.html#birds) starts beside all three. Keys 1, 2 and 3 also work.
+Leave the 72-second side view alone and the camera follows the glider past the ship, through the open bay, along the linkage and out to the wing. Tap a bird’s head or jacket while the bay is open to enter its eye. [At the glass](./index.html#birds) starts beside all three. Keys 1, 2 and 3 also work.
 
 Each bird remembers a different sequence of pecks. Tap in the training chamber to offer grain or hold and release to withdraw it. The changes stay with that bird while the page is open. The camera wakes at the desk and waits there until you tap the mouse under the hand or press Enter. Follow the monitor back to the bird, then the wing, the ship, the fictional impact and the flooded hold. One last recollection opens at the desk and carries you back out over the same sea.
 
@@ -56,3 +62,9 @@ Commit 4984a01 restores the prior luminous circuit. Commit 7eee037 restores the 
 ## Checks for the memory passage
 
 The recall tests check changed outcomes, replay, the 30-second correspondence and independent learning. Software WebGL frames were inspected in both orientations, including the monitor registration across the loop. A separate reviewer flagged the bill and overly polished nucleus. The revised version narrows the bill, adds a keratin ridge, and gives the cell an irregular translucent membrane. Touch emulation verified a loss, a return and a reward. Web Audio produced a nonzero signal after touch. Performance on a physical phone remains unmeasured.
+
+## Sound
+
+The page embeds a stereo effects bank made from two original generated foley sessions. The sounds are an interpretation. They are separate from the historical archive. The mix runs in Web Audio. Glass contacts follow the three animated heads. Each outcome opens or shuts the hopper. The office switch returns as a muffled glass tap on the monitor. The last seed rattle echoes the training room.
+
+`flight/bay.mp3` contains the sea from 0 s, pigeon and cloth from 10 s, impact from 18 s, flooded hold from 23 s, mouse and office from 34 s, taps from 44 s, kernels from 49 s and mechanical movement from 53 s. `flight/soundstage.js` owns playback, timbre, room reflections, spatial position and transport. Rebuild with `npm run build`. No server or audio download is required at runtime.

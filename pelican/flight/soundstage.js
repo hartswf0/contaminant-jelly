@@ -1,0 +1,161 @@
+// The sound follows the view. Continuous beds use camera position. One-shots use
+// crossings on the actual animation clocks. Transport never queues missed events.
+const {sin,cos,PI,abs,max,min}=Math
+const clamp=x=>min(1,max(0,x))
+function ramp(x,a,b){let t=clamp((x-a)/(b-a));return t*t*(3-2*t)}
+const windowed=(x,a,b,c,d)=>ramp(x,a,b)*(1-ramp(x,c,d))
+const tick=[44.156,44.65,45.10,45.54,45.82,46.17,46.60]
+const pitch=[1,.87,1.14]
+export const memoryAt=s=>s<8?12.15+.44*ramp(s,5.08,8):12.59+(s-8)*(32-12.59)/26
+export function mix(ctx,bank,report=()=>{}){
+ let previous,beat=0,seed=72837,n=ctx.currentTime,ear=0,deskTime=0
+ const rnd=()=>((seed=seed*16807%2147483647)/2147483647)
+ const bus=ctx.createGain(),limit=ctx.createDynamicsCompressor(),master=ctx.createGain()
+ master.gain.value=.89
+ limit.threshold.value=-13;limit.ratio.value=4;limit.knee.value=8;limit.attack.value=.003;limit.release.value=.23
+ bus.connect(limit).connect(master).connect(ctx.destination)
+ const highpass=ctx.createBiquadFilter()
+ highpass.type='highpass';highpass.frequency.value=38;highpass.connect(bus)
+ const noise=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate)
+ const a=noise.getChannelData(0)
+ for(let i=0;i<a.length;i++)a[i]=2*rnd()-1
+ // Four short diffuse reflections in the wood, the office or the steel hold.
+ const room=ctx.createGain()
+ for(let [time,pan,level] of [[.028,-.51,.29],[.046,.6,.22],[.081,-.31,.14],[.13,.28,.091]]){
+   const d=ctx.createDelay(.25),g=ctx.createGain(),p=ctx.createStereoPanner(),f=ctx.createBiquadFilter()
+   d.delayTime.value=time;g.gain.value=level;p.pan.value=pan;f.frequency.value=2660
+   room.connect(d).connect(f).connect(g).connect(p).connect(highpass)
+ }
+ function play(label,at,len,gain,rate=1,pan=0,wet=.23,delay=0,cut=14500){
+   if(gain<.001)return
+   const start=n+delay,stop=start+len/rate
+   const src=ctx.createBufferSource(),lp=ctx.createBiquadFilter(),v=ctx.createGain(),p=ctx.createStereoPanner()
+   src.buffer=bank;src.playbackRate.value=rate;lp.frequency.value=cut
+   p.pan.value=max(-1,min(1,pan-ear))
+   v.gain.setValueAtTime(0,start);v.gain.linearRampToValueAtTime(gain,start+.004)
+   v.gain.setValueAtTime(gain,stop-min(.05,len*.22/rate));v.gain.linearRampToValueAtTime(0,stop)
+   src.connect(lp).connect(v).connect(p).connect(highpass)
+   if(wet){let send=ctx.createGain();send.gain.value=wet;p.connect(send).connect(room)}
+   src.start(start,at);src.stop(stop+.003);report(label,start,at,gain)
+ }
+ function bed(data,from,to,rate,mode,hz,pan){
+   const src=ctx.createBufferSource(),f=ctx.createBiquadFilter(),v=ctx.createGain(),p=ctx.createStereoPanner()
+   src.buffer=data;src.loop=true;src.loopStart=from;src.loopEnd=to;src.playbackRate.value=rate
+   f.type=mode;f.frequency.value=hz;f.Q.value=.64;p.pan.value=pan;v.gain.value=0
+   src.connect(f).connect(v).connect(p).connect(highpass);src.start(n,from)
+   let last=-1
+   return (amp,freq=hz)=>{
+     if(amp===0&&last===0)return
+     last=amp;v.gain.setTargetAtTime(amp,n,.085)
+     f.frequency.setTargetAtTime(freq,n,.12)
+   }
+ }
+ const water=bed(bank,0,8,.96,'lowpass',4800,-.19),wash=bed(bank,0,8,.712,'lowpass',1800,.38)
+ const flood=bed(bank,23,32.5,.92,'lowpass',5600,-.18)
+ const breath=bed(bank,11.17,17.76,.92,'lowpass',5200,.14)
+ const wind=bed(noise,0,3,1,'lowpass',500,.14),slip=bed(noise,0,3,.84,'bandpass',1270,-.28)
+ const fan=bed(noise,0,3,.66,'bandpass',380,-.12)
+ const hum=ctx.createOscillator(),hv=ctx.createGain()
+ hum.frequency.value=119.4;hum.type='triangle';hv.gain.value=0;hum.connect(hv).connect(bus);hum.start(n)
+ function knock(i,x,gain,far=false){
+   play('glass',tick[(beat++*3+i)%7],.19,gain,pitch[i]*(.95+.09*rnd()),x,.51,0,far?3410:12400)
+   play('mount',55.48,.28,gain*.29,.98+.18*rnd(),x,.41,.019,1100)
+ }
+ function mouse(time=ctx.currentTime){
+   n=time
+   play('mouse down',34.229,.18,1.13,1,.32,.21)
+   play('mouse up',34.455,.23,.81,1.06,.32,.2,.136)
+ }
+ function frame(state,time=ctx.currentTime){
+   n=time
+   const {s,t,id,wall,plates,memory,waiting,az,seeking}=state
+   ear=az*.69
+   const flying=s<0
+   const bay=flying?windowed(t,12,20,46,57):1-ramp(s,2,6)+windowed(s,42,46,55,64)
+   const inside=windowed(s,4,8,29,33),desk=windowed(s,29.7,33.5,40,45)+windowed(s,119,121.4,125.5,130)
+   const open=flying?1:1-ramp(s,1,5)+windowed(s,42.5,46,96,97)+ramp(s,127,131)
+   const ocean=open*(1-.89*bay),dive=windowed(s,82,96.5,96.62,97)
+   const hull=windowed(s,98,109,113.1,116),deep=windowed(s,107,112,113,115)
+   const inner=windowed(s,112,115,117,119)
+   const gust=1+.11*sin(wall*1.175)+.14*sin(wall*.49)
+   water(ocean*(.77-.3*dive)+.36*hull,4200-3150*bay-3150*hull)
+   wash(.37*ocean+.12*inside+.2*hull,1370-1020*inside)
+   wind((.281*open*(1-.69*bay)+.15*dive+.039*inside+.19*inner+.142*hull)*gust,240+190*ocean+140*dive-124*inner)
+   slip((.037*ocean+.021*bay+.082*dive)*gust,985+400*dive+184*sin(.43*wall))
+   flood(1.72*hull,6200-3600*deep)
+   breath(.41*bay+.22*inside+.22*inner,2840+1550*inside)
+   fan(.063*desk+.047*inside,344+212*inside)
+   hv.gain.setTargetAtTime(.014*desk+.005*inside,n,.13)
+   const prev=previous;previous=state
+   if(!prev||seeking||prev.seeking)return
+   const ds=s-prev.s,dt=t-prev.t,delta=wall-prev.wall
+   const through=q=>ds>0&&ds<.18&&prev.s>=0&&prev.s<q&&s>=q
+   const pass=q=>dt>0&&dt<.18&&prev.t<q&&t>=q
+   if(waiting&&delta>0){
+     const old=deskTime;deskTime+=delta
+     const a=old%13.27,b=a+delta
+     for(const [at,key,dur,x] of [[.57,38.1,1,-.66],[2.26,40.05,.84,.72],[5.42,41.25,.73,.53],[8.05,38.1,1,-.61],[11.71,40.05,.84,-.38]]){
+       if(a<at&&b>=at)play('typing',key,dur,.48,.914+.21*rnd(),x,1,0,2850)
+     }
+   }else deskTime=0
+   if((flying&&pass(15.6))||through(1.8)||through(48.95)||through(115.12))
+     play('coo',10.05,.88,flying?.62:1.02,pitch[id],flying?-.24:.18,.38)
+   if(flying&&pass(18.5))play('canvas',16.18,.92,1.19,.94,.22,.32)
+   if(bay>.1&&plates&&prev.plates&&delta>0&&delta<.18){
+     plates.forEach((v,i)=>{
+       if(v<.095&&prev.plates[i]>.19&&v<prev.plates[i]){
+         const near=i===id||flying&&t<28
+         knock(i,near?[.09,-.24,.19][i]:[.35,-.58,.51][i],(near?.82:.29)*bay,!near)
+       }
+     })
+   }
+   if(inside>.35&&memory&&prev.memory&&ds>0&&ds<.18){
+     const {r,since}=memory,passed=q=>since>=q&&since-q<memoryAt(s)-memoryAt(prev.s)+.000001
+     if(passed(0))knock(id,0,1.15)
+     if(passed(.1)){
+       if(r>0){
+         play('gate',55.16,.26,.48,.92,.06,.4)
+         play('seed',49.21,1.67,.73,.89+.18*rnd(),-.13,.25,.089)
+         play('swallow',rnd()>.5?12.16:13.56,.6,1.09,.78+.19*rnd(),.11,.2,.95)
+       }else{
+         play('shut',55.44,.51,.79,.84,-.14,.54)
+         play('withdraw',rnd()>.5?16.13:13.27,.74,1.18,.91+.28*rnd(),.26,.2,.17)
+       }
+     }
+     if(r>0&&passed(2.2))play('close',55.44,.48,.43,1.3,.15,.5)
+   }
+   if(through(5.95)||through(47.2))play('settle',13.31,.88,.95,.91,.18,.43)
+   if(through(32.15)||through(120.9))play('sleeve',17.34,.57,1.16,.74,.38,.24)
+   if(through(34.37))knock(id,-.29,1.07,true)
+   if(through(38.11))play('keyboard',41.25,.75,.49,.95,-.58,.6,0,2650)
+   if(through(52.6)||flying&&pass(43.6))play('valve',53.06,.84,.86,.91,-.26,.45)
+   if(through(57.4)||flying&&pass(48.4))play('rod',53.9,.9,.66,.74,.16,.46)
+   if(through(62.45)||flying&&pass(53.45))play('crank',54.9,.95,.66,1,.43,.4)
+   if(through(65.44)||flying&&pass(56.44))play('wing',53.09,.87,.74,.65,.23,.31)
+   if(through(68.1)||flying&&pass(59.1))play('stop',55.45,.54,.69,.68,.21,.28)
+   if(through(97)){
+     play('impact',18.033,4.31,1.14,1,0,.38)
+     play('hull',18.065,4.14,.58,.73,-.19,.52,.189,1240)
+     play('debris',55.04,.93,.66,.66,.52,1,.66)
+     play('fall',49.31,1.57,.26,.57,-.38,1,1.3)
+   }
+   if(through(103.46)||through(110.5))play('steel',53.17,.8,.53,.44,-.38,1,0,1750)
+   if(through(116.28))play('remember',49.28,1.5,.39,.78,.11,.67,0,2600)
+   if(through(118.87))play('lid',16.18,.66,.88,.78,.02,.32)
+ }
+ function hush(pause){master.gain.setTargetAtTime(pause?0:.89,ctx.currentTime,.043)}
+ return {frame,mouse,hush}
+}
+export function soundstage(){
+ let ac,stage,paused=false,pending=false
+ function start(){
+   if(ac){if(ac.state!=='running')ac.resume();return}
+   const C=window.AudioContext||window.webkitAudioContext
+   if(!C)return
+   ac=new C();ac.resume()
+   const bytes=Uint8Array.from(atob(BAY_AUDIO),x=>x.charCodeAt(0))
+   ac.decodeAudioData(bytes.buffer).then(buf=>{stage=mix(ac,buf);stage.hush(paused);if(pending&&!paused)stage.mouse()}).catch(e=>console.warn('Foley decode failed',e))
+   document.addEventListener('visibilitychange',()=>document.hidden?ac.suspend():ac.resume())
+ }
+ return {start,mouse:()=>{if(stage)stage.mouse();else pending=true},frame:q=>stage?.frame(q),pause:b=>{if(b!==paused){paused=b;stage?.hush(b)}}}
+}

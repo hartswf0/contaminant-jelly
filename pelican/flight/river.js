@@ -239,7 +239,7 @@ export function river(shared=null,interactive=false){
      pigeon.root.position.copy(pos);cubicle.visible=true;second.visible=t<42;room.visible=false
    }
    finish(scene,cam,air,live,live*(blink*.58+m.loss*.37),live*m.withdraw+desk*w.withdraw,live*m.valence+desk*w.valence,target,exit,interactive&&t<33?S(t,30.93,31.93):S(t,63.54,64.9))
-   if(!target)audio.update(t,m,interactive?{since:100,r:0}:w)
+   if(!target&&!interactive)audio.update(t,m,w)
    return [t,cam.position.toArray().map(x=>+x.toFixed(2)),r.info.render.calls,r.info.render.triangles]
  }
  function mouse(){

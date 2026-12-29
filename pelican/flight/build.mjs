@@ -1,6 +1,6 @@
 import {build} from 'esbuild'
 import fs from 'node:fs'
-let j=(await build({entryPoints:['launch.js'],bundle:true,write:false,minify:true,legalComments:'none'})).outputFiles[0].text
+let j=(await build({entryPoints:['launch.js'],bundle:true,define:{BAY_AUDIO:JSON.stringify(fs.readFileSync("bay.mp3").toString("base64"))},write:false,minify:true,legalComments:'none'})).outputFiles[0].text
 let html=fs.readFileSync('world.html','utf8').replace('/*APP*/',()=> '/*'+fs.readFileSync('../node_modules/three/LICENSE','utf8')+'*/\n'+j.replaceAll('</script','<\\/script'))
 const images=Array.from({length:50},(_,i)=>'data:image/webp;base64,'+fs.readFileSync('views/'+(i<38?i:'awake'+(i-38))+'.webp').toString('base64'))
 const reelCode=fs.readFileSync('films.js','utf8').replace("import * as T from 'three'","").replace("export function films()","function films()").replace("new T.CanvasTexture(canvas(480,360))","{image:canvas(480,360)}").replace("T.SRGBColorSpace","'srgb'").replace("T.LinearFilter","0")

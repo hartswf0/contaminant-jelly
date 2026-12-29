@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {soundstage,memoryAt} from './soundstage.js'
 import {track} from './glide.js'
 import {river} from './river.js'
 import {V,pos} from './model.js'
@@ -12,10 +13,12 @@ function buffer(){
  return rt
 }
 export function crossing(r,c,show,iris,sleep){
- const study=river(r,true),audio=study.audio,view=buffer(),inside=buffer()
+ const study=river(r,true),audio=soundstage(),view=buffer(),inside=buffer()
  const test=location.hash==='#test14'
+ const automatic=!['#birds','#loop'].includes(location.hash)
+ let guided=false,lingering=0,nextBird=0,seeking=false,plates=null
  c.setAttribute('aria-label','Tap a pigeon to remember. Tap the desk mouse to return. Drag up or down to travel and sideways to look. Tap open space to pause.')
- let width=0,height=0,az=0,prev=-1,lastFrame=null,active=0,hit=null,mx=null
+ let width=0,height=0,az=0,active=0,hit=null,mx=null
  let offset=0,clock=location.hash==='#birds'?24:0,chosen=null,elapsed=0,clicked=false,wall=0
  const phase=()=>((clock%72)+72)%72
  function resize(){
@@ -77,23 +80,23 @@ export function crossing(r,c,show,iris,sleep){
      cam.position.copy(from);cam.lookAt(focus);cam.updateProjectionMatrix();cam.updateMatrixWorld()
      r.setRenderTarget(dest);r.render(scene,cam);r.setRenderTarget(null)
      if(!dest&&chosen===null&&lift>.29&&t<48)hit={cells,cam}
-     if(!dest&&fall<0){
-       audio.airframe(air,near)
-       if(t>18&&t<46&&air>prev&&air-prev<.18)
-         for(const [i,b] of cells.entries())if(lastFrame&&lastFrame[i]>b.last)audio.plate(i)
-       lastFrame=cells.map(b=>b.last)
-       prev=air
-     }
+     if(!dest&&fall<0)plates=cells.map(b=>b.last)
      cam.aspect=aspect
    })
  }
- function select(id){
+ function select(id,auto=false){
    active=id;study.select(id);sleep.choose({items:[]},active)
-   chosen=phase();elapsed=0;clicked=false
+   chosen=phase();elapsed=0;clicked=false;lingering=0;guided=auto
  }
- const memoryAt=s=>s<8?12.15+.44*S(s,5.08,8):12.59+(s-8)*(32-12.59)/26
  const monitorTime=u=>56.4+8.6*(u/12)
  function draw(){
+   plates=null;picture()
+   const s=chosen===null?-1:elapsed
+   audio.frame({s,t:phase(),id:active,wall,az,plates,seeking,
+     memory:s>=5&&s<34?study.memory.read(memoryAt(s)):null,
+     waiting:!!mx})
+ }
+ function picture(){
    if(width!==innerWidth||height!==innerHeight)resize()
    hit=null;mx=null
    for(const g of iris.gates)g.gate.visible=false
@@ -102,7 +105,7 @@ export function crossing(r,c,show,iris,sleep){
    if(c.dataset.stage!==stage){
      c.dataset.stage=stage
      c.dataset.bird=chosen===null?'':String(active+1)
-     c.setAttribute('aria-label',stage==='desk'?'Tap the mouse under the hand or press Enter.':stage==='flight'?'Tap one of the three pigeons or press 1, 2 or 3 when the cover opens.':stage==='memory'?'Tap for grain. Hold and release to take it away.':'Following pigeon '+(active+1)+'. Drag up or down to travel.')
+     c.setAttribute('aria-label',stage==='desk'?(guided?'The hand will click. Tap the mouse to click now.':'Tap the mouse under the hand or press Enter.'):stage==='flight'?'Tap one of the three pigeons or press 1, 2 or 3 when the cover opens.':stage==='memory'?'Tap for grain. Hold and release to take it away.':'Following pigeon '+(active+1)+'. Drag up or down to travel.')
    }
    if(chosen===null){watch(phase(),air);return}
    if(s<8){
@@ -126,7 +129,7 @@ export function crossing(r,c,show,iris,sleep){
      watch(37+s-back,air+.74*s,null,0,true)
    }else{
      watch(72,air+.74*s,null,0,false,s-sea)
-     audio.outside(143.2+(s-impact),prev);prev=143.2+s-impact
+
    }
    if(s>blink+.5&&s<blink+8.52){
      if(s<blink+4.1)study.draw(27.22+.59*S(s,blink+2.36,blink+4.13),wall,null,inside)
@@ -170,18 +173,30 @@ export function crossing(r,c,show,iris,sleep){
  // Wall time is retained separately from travel, so the waiting hand can move.
  // The flight after the last screen inherits the exact ocean time at that screen.
  
- function move(step){
-   if(chosen===null){clock+=step;return}
+ function move(step,dt){
+   if(chosen===null){
+     const a=phase()
+     clock+=step
+     if(automatic&&a<26&&a+step>=26){
+       const over=a+step-26
+       clock-=over;select(nextBird,true);elapsed=over
+     }
+     return
+   }
    const u=elapsed+step
    if(u<0){
      chosen=null;clock+=u;elapsed=0;clicked=false;active=0;mx=null
    }else if(u>=end){
-     offset+=clock+end;clock=u-end
-     chosen=null;elapsed=0;active=0;clicked=false;mx=null;prev=-1
+     nextBird=(active+1)%3;offset+=clock+end;clock=u-end
+     chosen=null;elapsed=0;active=0;clicked=false;mx=null
    }else if(u>=wait&&!clicked){
      elapsed=wait;scrub=0
+     if(guided&&mx&&dt>0){
+       lingering+=dt
+       if(lingering>=4.5)commit()
+     }
    }else{
-     if(u<wait)clicked=false
+     if(u<wait){clicked=false;lingering=0}
      elapsed=u
    }
  }
@@ -196,8 +211,10 @@ export function crossing(r,c,show,iris,sleep){
      const old=az
      az+=(look-az)*k
      if(running)wall+=dt
+     seeking=abs(travel)>.001
+     audio.pause(paused||seeking)
      if(dirty||running||travel||abs(old-az)>1e-6){
-       move(travel+(running?dt:0));draw();dirty=false
+       move(travel+(running?dt:0),running&&!seeking?dt:0);draw();dirty=false
      }
    }
    requestAnimationFrame(advance)
@@ -211,7 +228,7 @@ export function crossing(r,c,show,iris,sleep){
  function press(x,y,held,was){
    if(chosen===null){
      const id=pick(x,y)
-     if(id>=0){select(id);resume();return}
+     if(id>=0){select(id,location.hash==="#watch");resume();return}
    }
    if(mx){
      const wide=min(width,height)
@@ -253,7 +270,7 @@ export function crossing(r,c,show,iris,sleep){
    if(e.key===' '){e.preventDefault();paused=!paused;start()}
    if(e.key==='ArrowUp'||e.key==='ArrowRight')scrub=min(18,scrub+3)
    if(e.key==='ArrowDown'||e.key==='ArrowLeft')scrub=max(-18,scrub-3)
-   if(hit&&['1','2','3'].includes(e.key)){start();select(+e.key-1);resume()}
+   if(hit&&['1','2','3'].includes(e.key)){start();select(+e.key-1,location.hash==="#watch");resume()}
    if(e.key==='Enter'){start();commit()}
  }
  onkeyup=()=>{}
