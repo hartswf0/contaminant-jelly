@@ -85,7 +85,7 @@ export function projector(ivory){
    veil.addColorStop(0,'#ffeeb700');veil.addColorStop(.76,'#110d071a');veil.addColorStop(1,'#180d07cf')
  }
  return (id,time)=>{
-   if(!id)return ivory
+
    if(!map)prepare()
    const n=Math.round(time*20)
    if(last===id&&frame===n)return map
@@ -95,7 +95,8 @@ export function projector(ivory){
    const grad=c.createLinearGradient(0,0,0,512)
    for(const [pos,color] of sea?[[0,'#5badaf'],[.47,'#f8ecd1'],[.48,'#398b91'],[.64,'#86d4c4'],[1,'#18555c']]:[[0,'#4f251c'],[.5,'#c06b52'],[1,'#612119']])grad.addColorStop(pos,color)
    rect(c,grad,0,0,512,512)
-   if(sea){
+   if(!id)projection(c,n/20)
+   else if(sea){
      disc(c,'#fffbdc',335,151,52)
      for(let i=0;i<14;i++)line(c,'#fff7dc55',6+i%5,194+204*cos(i),115+6*i,270+203*cos(i),115+6*i)
      ship(c,n/20)
@@ -107,4 +108,40 @@ export function projector(ivory){
    map.needsUpdate=true
    return map
  }
+}
+// The first bird sees an oblique, light-on-dark projection through the ground glass.
+// The roll in the image belongs to the moving stimulus, independent of the bird.
+function projection(c,t){
+  rect(c,'#141d20',0,0,512,512)
+  c.save()
+  const breath=.015*sin(t*7.3)
+  c.translate(256+sin(t*.85)*24,250+12*cos(.62*t))
+  c.rotate(-.33+.09*cos(t*.51)+breath)
+  for(let j=0;j<230;j++){
+    let w=sin(73*j)*342,h=((j*237+20*t)%655)-328
+    line(c,j%4?'#aac0c31e':'#edeeee2b',1+j%3,w,h,w+5+12*sin(.73*j+t),h+1)
+  }
+  const scale=.78+.24*sin(.56*t)+.017*cos(8*t)
+  c.scale(scale,scale)
+  for(let i=0;i<175;i++){
+    const r=(i*1.618%1),q=(r+.25*t)%1,s=i%2?1:-1
+    disc(c,'#ecf1ea44',-115-210*q,s*(16+62*q)*(1+.2*cos(i*.73)),1.5+4*sin(i*7)**2)
+  }
+  c.shadowBlur=10;c.shadowColor='#eaffffc2'
+  shape(c,'#e8e5da',-155,-13,-139,-26,87,-25,129,-17,162,0,122,19,95,26,-137,26,-155,16)
+  c.shadowBlur=0
+  rect(c,'#939f9c',-136,-20,217,37)
+  for(const x of [-112,-68,39,83]){
+    rect(c,'#dde6df',x,-14,31,29)
+    rect(c,'#58676a',x,14,31,5)
+    line(c,'#fdfdf5',3,x-3,-23,x-3,-48)
+  }
+  rect(c,'#edf1e9',-39,-35,60,59);rect(c,'#65777d',-39,12,60,10)
+  rect(c,'#fbfbef',-21,-51,35,18)
+  for(let i=0;i<6;i++)rect(c,'#2f373b',-20+i*6,-42,4,4)
+  rect(c,'#4c5c60',-34,-53,11,35)
+  disc(c,'#f5efe0',-28,-53,8);disc(c,'#292e2a',-28,-53,5)
+  for(let i=0;i<27;i++)disc(c,'#b7c6bf2c',-29-i*3,-54-i*1.7+3*sin(i+t*1.34),2+i*.65)
+  c.restore()
+  for(let i=0;i<512;i+=3)rect(c,'#02071319',0,i,512,1)
 }

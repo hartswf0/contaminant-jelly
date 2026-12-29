@@ -225,7 +225,11 @@ export function chamber(parent){
        milk.emissive.setHex(id===1?0xa8fff7:0xffcab0)
        milk.emissiveIntensity=(.72+.29*Math.max(0,valence)+.14*contact)*(1-.93*dim)
        milk.color.setHex(0xf3ede2).multiplyScalar(.73-.61*dim)
-     }else milk.emissive.setHex(0xffc575)
+     }else{
+       milk.emissive.setHex(0xe4faff)
+       milk.emissiveIntensity=(.68+.26*valence+.17*contact)*(1-.8*loss)
+       milk.color.setHex(0xfcecd2).multiplyScalar(.55-.45*loss)
+     }
      wear(marks);stain.visible=marks.length>0
    }
    lid.position.z=-.757*open

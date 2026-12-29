@@ -1,3 +1,4 @@
+import {sortie} from './sortie.js'
 import * as T from 'three'
 import {annex} from './annex.js'
 import {staff} from './staff.js'
@@ -32,8 +33,9 @@ export function commons(module,bank,home,hear){
  const windowMesh=mesh(root,new T.PlaneGeometry(4.66,2.36),windowMat,0,1.56,8.16);windowMesh.rotation.y=PI
  let cam,time=0,up=0,standing=false,step=0,goal=null,turn=null,stage='seat',visit=0,guest=0,ending=0,withdraw=true
  let escape=false,pending=-1,pace=0,depart=0
+ const sky=sortie(hear)
  const keys=new Set(),touches=new Map()
- const clear=()=>{keys.clear();touches.clear();goal=turn=null}
+ const clear=()=>{sky.clear();keys.clear();touches.clear();goal=turn=null}
  const blocked=(x,z)=>abs(x)>5.65||z<-.65||z>7.82||walls.some(([a,b,d,e])=>x>a-.205&&x<b+.205&&z>d-.205&&z<e+.205)
  function direct(x,z,u,v){
    const n=Math.ceil(hypot(u-x,v-z)/.065)
@@ -75,12 +77,17 @@ export function commons(module,bank,home,hear){
    clear();stage='visit';guest=id;visit=0;withdraw=true;hear('cloth',0)
  }
  function beginEnding(){
+   sky.reset()
    clear();stage='ending';ending=0;depart=0;escape=false;hear('stop',0)
+ }
+ function fly(){
+   refused.fill(true);p.x=0;p.z=4.73;p.yaw=p.tilt=0
+   up=1;standing=true;beginEnding();ending=8;sky.reset(3.25)
  }
  function turnTo(yaw,tilt=-.13){turn={a:p.yaw,b:p.tilt,delta:wrap(yaw-p.yaw),tilt,u:0}}
  function act(){
    if(stage==='seat'){rise();return}
-   if(stage==='visit'){visit=max(visit,31.1);return}
+   if(stage==='visit'){visit=max(visit,42.1);return}
    if(stage==='ending'){if(ending>1)escape=true;return}
    if(stage!=='walk')return
    if(p.z<2.35&&abs(p.x)<1.15&&cos(p.yaw)<0){go(0);return}
@@ -143,18 +150,18 @@ export function commons(module,bank,home,hear){
    }else if(stage==='walk')move(dt)
    else if(stage==='visit'){
      visit+=dt
-     if(visit>=30.9&&refused[guest]!==withdraw){
+     if(visit>=41.9&&refused[guest]!==withdraw){
        refused[guest]=withdraw
        if(withdraw)hear('cloth',.2)
      }
-     if(visit>=35.5){
+     if(visit>=46.5){
        stage='walk';const other=guest===1?2:1
        if(pending>=0){go(pending);pending=-1}
        else if(refused.every(Boolean))go(3)
        else if(!refused[other])turnTo(atan2(where(other)-p.x,5.35-p.z),-.07)
      }
    }else if(stage==='ending'){
-     if(escape)depart+=dt;else ending+=dt
+     if(escape)depart+=dt;else {ending+=dt;sky.tick(dt)}
      if(depart>=2){stage='walk';ending=depart=0;turnTo(PI)}
    }
    for(let i=1;i<=2;i++){
@@ -166,7 +173,7 @@ export function commons(module,bank,home,hear){
        history[i].count++
        processed[i]=time
        due[i]=(i===1?.85:1.19)*(e.r<0?1.36:.88)
-       if(stage==='walk'||stage==='rise'||stage==='visit'&&(visit<2.7||visit>32)){
+       if(stage==='walk'||stage==='rise'||stage==='visit'&&(visit<2.7||visit>42)){
          const d=where(i)-p.x,z=5.35-p.z
          hear('tick',clamp((-d*cos(p.yaw)+z*sin(p.yaw))/max(1,hypot(d,z)),-.95,.95),1/max(1,hypot(d,z)))
        }
@@ -195,7 +202,7 @@ export function commons(module,bank,home,hear){
    }else cam.quaternion.copy(q)
    cam.fov=L(cam.fov,cam.aspect<1?78:65,v)
    if(stage==='visit'){
-     const u=1-(1-S(visit,0,3.8)*(1-S(visit,31.05,35.45)))**2
+     const u=1-(1-S(visit,0,3.8)*(1-S(visit,42.05,46.45)))**2
      const focus=crew.people[guest].eye.localToWorld(V(0,0,-.012))
      const prev=cam.quaternion.clone();cam.lookAt(focus)
      cam.quaternion.copy(prev.slerp(cam.quaternion,S(u,0,.58)))
@@ -223,13 +230,13 @@ export function commons(module,bank,home,hear){
  }
  function tap(x,y,held=0){
    if(stage==='visit'){
-     if(visit>=12.9&&visit<30.1){
+     if(visit>=20.1&&visit<37.3){
        const reward=held<.47
        if(bank[birds[guest]].write(memoryTime(),reward?1:-1))withdraw=!reward
      }
      return
    }
-   if(stage==='ending'){act();return}
+   if(stage==='ending')return
    if(stage!=='walk')return
    const near=(u,v,d)=>Math.hypot(x-u,y-v)<d
    for(let i of [1,2]){
@@ -254,17 +261,19 @@ export function commons(module,bank,home,hear){
    turnTo(p.yaw+(x<innerWidth*.5?1:-1)*1.1)
  }
  function key(k,down){
+   if(stage==='ending'&&(k!=='h'&&k!=='escape'||sky.s.recall>=0)){sky.key(k,down);return}
    if(!down){keys.delete(k);return}
-   if(k==='escape'||k==='h'){if(stage==='visit'){if(visit<12.9)withdraw=refused[guest];visit=max(visit,31.1)}else if(stage==='ending')escape=true;else if(stage==='walk')go(0);return}
+   if(k==='escape'||k==='h'){if(stage==='visit'){if(visit<20.1)withdraw=refused[guest];visit=max(visit,42.1)}else if(stage==='ending')escape=true;else if(stage==='walk')go(0);return}
    if(['1','2','3'].includes(k)){
      if(stage==='walk')go(+k-1)
-     else if(stage==='rise'||stage==='visit'&&visit>=30)pending=+k-1
+     else if(stage==='rise'||stage==='visit'&&visit>=37)pending=+k-1
      return
    }
    if([' ','e','enter'].includes(k)){act();return}
    if(['arrowleft','arrowright','arrowup','arrowdown','w','a','s','d'].includes(k))keys.add(k)
  }
  function pointer(e,type){
+   if(stage==='ending'){sky.pointer(e,type,sky.pick||(()=>-1),()=>escape=true,(i,t,good)=>bank[birds[i]].write(memoryTime(t),good?1:-1));return}
    const id=e.pointerId,x=e.clientX,y=e.clientY
    if(type==='down'){
      touches.set(id,{x,y,ox:x,oy:y,moved:false,at:time,pad:x<innerWidth*.42&&y>innerHeight*.58,stamp:performance.now()});return
@@ -284,9 +293,9 @@ export function commons(module,bank,home,hear){
        p.tilt=clamp(p.tilt-(y-f.y)*2.08/innerHeight,-1.05,1.1)
      }
    }
-   if(stage==='visit'&&f.moved)visit=clamp(visit+(f.y-y)*18/innerHeight,0,35.4)
+   if(stage==='visit'&&f.moved)visit=clamp(visit+(f.y-y)*18/innerHeight,0,46.4)
    f.x=x;f.y=y
  }
- const memoryTime=()=>12.26+16.62*clamp((visit-12.75)/17.35,0,1)
- return {root,reset,pose,tick,rise,key,pointer,windowView,memoryTime,clear,p,refused,birds,get visiting(){return birds[guest]},get target(){return guest},get stage(){return stage},get visit(){return visit},get ending(){return ending},get depart(){return depart},get up(){return up},go}
+ const memoryTime=(at=visit)=>12.26+16.62*clamp((at-19.95)/17.35,0,1)
+ return {root,sky,fly,reset,pose,tick,rise,key,pointer,windowView,memoryTime,clear,p,refused,birds,get visiting(){return birds[guest]},get target(){return guest},get stage(){return stage},get visit(){return visit},get ending(){return ending},get depart(){return depart},get up(){return up},go}
 }

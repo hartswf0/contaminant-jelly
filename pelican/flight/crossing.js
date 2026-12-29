@@ -1,5 +1,5 @@
 import {commons} from './commons.js'
-import {release} from './release.js'
+import {landfall} from './landfall.js'
 import {mind} from './mind.js'
 import * as T from 'three'
 import {soundstage,memoryAt} from './soundstage.js'
@@ -108,66 +108,66 @@ export function crossing(r,c,show,iris,sleep){
    floor.rise()
  }
  function openSea(dest){
-   const t=floor.ending,air=.9+.74*(clock+offset+elapsed)+t
+   const {sky,birds}=floor
+   const air=.9+.74*(clock+offset+elapsed)+floor.ending
    show({age:-1,k:0,time:air,bird:active,clock:-1},({scene,plane,cam,boat})=>{
-     if(!flock){flock=release();scene.add(flock.root)}
+     if(!flock)flock=landfall(scene)
+     sky.pick=flock.pick
      const old=plane.visible
      plane.visible=false
-     const a=t-5.5,range=width/height<1?2.5:2.11
-     const angle=.19+.24*sin(a*.22),d=range+.15*cos(a*.57)
-     flock.root.position.copy(boat.position).add(V(7-31*sin(a*.088),12+1.7*sin(a*.19),86+7*sin(a*.08)))
-     flock.root.visible=true;flock.pose(t*.76)
-     cam.near=.021;cam.aspect=width/height;cam.fov=cam.aspect<1?52:40
-     cam.position.copy(flock.root.position).add(V(sin(angle)*d,.21+.18*cos(a*.3),cos(angle)*d))
-     cam.lookAt(flock.root.position);cam.updateProjectionMatrix();cam.updateMatrixWorld()
+     flock.pose(boat,cam,sky.s,birds,width/height)
      r.setRenderTarget(dest);r.render(scene,cam);r.setRenderTarget(null)
      flock.root.visible=false;plane.visible=old
    })
  }
+ function passage(){
+   const end=floor.stage==='ending',s=floor.sky.s,deck=end&&s.recall>=0
+   const v=deck?s.visit:floor.visit,vis=deck||floor.stage==='visit',id=deck?floor.birds[s.recall]:floor.visiting
+   const memory=floor.memoryTime(v)
+   return {s,v,vis,end,deck,id,memory}
+ }
  function workplace(){
-   const v=floor.visit,vis=floor.stage==='visit',end=floor.stage==='ending',id=floor.visiting
-   const stage=vis?v<3.5?'meet':v<6.7?'worker-brain':v<12.8?'worker-neuron':v<30?'worker-memory':'withdraw':end?'freedom':floor.stage
+   const {s,v,vis,end,deck,id,memory}=passage()
+   const stage=vis?v<3.5?'meet':v<6.7?(deck?'pigeon-brain':'worker-brain'):v<12.8?'worker-neuron':v<20?'synapse':v<37.1?'worker-memory':v<41?(deck?'worker-brain':'pigeon-brain'):'withdraw':end?s.rest?'perch':s.flare>.05?'landing':floor.ending<7?'freedom':'flight':floor.stage
    if(c.dataset.stage!==stage){
      c.dataset.stage=stage;c.dataset.bird=String(1+(vis?id:active))
-     c.setAttribute('aria-label',end?'All three hands are still. Tap to return to the room.':vis?'Inside '+(floor.target===1?'Hana':'Jules')+'. Leave the key alone to refuse.':'Drag to look and hold to walk. Tap Hana or Jules or press 2 or 3. Press 1 to return.')
+     c.setAttribute('aria-label',end?'Drag to fly. Tap to flap. Hold still to return to the office. On deck tap a pigeon or the grain to remember.':vis?'Inside '+(floor.target===1?'Hana':'Jules')+'. Leave the key alone to refuse.':'Drag to look and hold to walk. Tap Hana or Jules or press 2 or 3. Press 1 to return.')
    }
    c.dataset.hands=floor.refused.map(v=>v?'0':'1').join('')
-   if(end)openSea(view)
+   if(end&&(!deck||v<4||v>41.35))openSea(view)
    floor.windowView(end?view.texture:null,c.width,c.height)
    const ratio=width/height
-   const room=()=>{study.select(active);study.draw(56.4,wall)}
-   if(!vis){
-     if(end&&floor.ending>=8&&floor.depart<=0){brain.reveal(view.texture,-1,ratio)}
-     else room()
-     return
+   const room=()=>{
+     if(end&&floor.ending>=8&&floor.depart<=0)brain.reveal(view.texture,-1,ratio)
+     else {study.select(active);study.draw(56.4,wall)}
    }
+   if(!vis){room();return}
    const lens=(mode,t,rt=null)=>brain.draw(mode,t,ratio,0,study.memories[id].traces,rt)
-   const key=(rt=null)=>{study.select(id);study.draw(floor.memoryTime(),wall,null,rt)}
-   if(v<4){
-     room()
-     if(v>3.04){lens('human',9-v,inside);brain.reveal(inside.texture,S(v,3.04,4),ratio)}
-   }else if(v<7.85){
-     lens('human',9-v)
-     if(v>5.9){lens('trace',v-6.1,inside);brain.reveal(inside.texture,S(v,5.9,7.85),ratio)}
-   }else if(v<13){
-     lens('trace',v-6.1)
-     if(v>11.65){key(inside);brain.reveal(inside.texture,S(v,11.65,13),ratio)}
-   }else if(v<30.35){
-     key()
-     if(v>28.88){lens('trace',v-31,inside);brain.reveal(inside.texture,S(v,28.88,30.35),ratio)}
-   }else if(v<31.85){
-     room();lens('trace',v-31,inside);brain.reveal(inside.texture,1-S(v,30.35,31.85),ratio)
-   }else room()
+   const key=(rt=null)=>{study.select(id);study.draw(memory,wall,null,rt)}
+   const start=()=>deck?'pigeon':'human'
+   const enter=(rt)=>lens(start(),deck?v-2:9-v,rt)
+   const arbor=(rt)=>lens(deck?'cell':'trace',deck?(v-6)*1.46:v-6.1,rt)
+   const cleft=(rt)=>lens('junction',(v-11.6)*1.39,rt)
+   const leave=(rt)=>lens(deck?'human':'pigeon',deck?(v-35.5)*1.29:(42.65-v)*1.41,rt)
+   const iris=(next,a,b)=>{if(v>a){next(inside);brain.reveal(inside.texture,S(v,a,b),ratio)}}
+   if(v<4){room();iris(enter,3.04,4)}
+   else if(v<7.85){enter();iris(arbor,5.9,7.85)}
+   else if(v<13){arbor();iris(cleft,11.45,13)}
+   else if(v<20.2){cleft();iris(key,18.56,20.2)}
+   else if(v<37.7){key();iris(leave,36.03,37.7)}
+   else if(v<41.4)leave()
+   else if(v<42.85){room();leave(inside);brain.reveal(inside.texture,1-S(v,41.4,42.85),ratio)}
+   else room()
  }
  const monitorTime=u=>56.4+8.6*(u/12)
  function draw(){
    plates=null;picture()
    if(walking()){
-     const visit=floor.stage==='visit',v=floor.visit,id=floor.visiting,mem=study.memories[id]
-     const training=visit&&v>=12.75&&v<=30.1
-     const flight=floor.stage==='ending'?S(floor.ending,1,6)*(1-S(floor.depart,0,2)):0
-     const j=visit?v<6.1?5+v*1.6:v<12.75?58+v-6.1:training?34:68+v-30:74
-     audio.frame({s:training?8+(floor.memoryTime()-12.59)*26/(32-12.59):34,journey:j,id,trace:mem.traces[1],memory:training?mem.read(floor.memoryTime()):null,wall,seeking:false,az:0,t:26,flight,office:true})
+     const {s:air,v,vis,end,deck,id,memory}=passage(),mem=study.memories[id]
+     const training=vis&&v>=19.95&&v<=37.3
+     const flight=end?S(floor.ending,1,6)*(1-S(floor.depart,0,2))*(deck?1-S(v,2,4)+S(v,42,46):1):0
+     const j=vis?v<6.1?5+v*1.6:v<12.75?58+v-6.1:v<19.95?20+1.65*(v-12.75):training?34:65+v-37:74
+     audio.frame({s:training?8+(memory-12.59)*26/(32-12.59):34,journey:j,id,trace:mem.traces[1],memory:training?mem.read(memory):null,wall,seeking:false,az:0,t:26,flight,office:true,land:air.land})
      return
    }
    const s=chosen===null?-1:localTime(elapsed)
@@ -247,11 +247,12 @@ export function crossing(r,c,show,iris,sleep){
  if(test){
    window.rehearse=(seconds,digit=0)=>{
      if(chosen===null){clock=26;select(0,false);elapsed=wait;draw();stand()}
-     if(digit)floor.key(String(digit),true)
+     if(digit===9)floor.fly()
+     else if(digit)floor.key(digit===8?' ':String(digit),true)
      let dt=seconds
      while(dt>0){let h=min(.05,dt);wall+=h;floor.tick(h);dt-=h}
      draw()
-     return [c.dataset.stage,c.dataset.bird,floor.p,floor.refused,floor.visit,floor.ending]
+     return [c.dataset.stage,c.dataset.bird,floor.p,floor.refused,floor.visit,floor.ending,floor.sky.s,flock?.spots]
    }
    window.frame14=(t,u,i=0)=>{
      clock=t;chosen=null
@@ -261,6 +262,7 @@ export function crossing(r,c,show,iris,sleep){
    }
    return
  }
+ if(location.hash==='#fly'){clock=26;select(0,false);elapsed=wait;draw();stand();floor.fly()}
  if(location.hash==='#office'){clock=26;select(0,false);elapsed=wait}
  if(location.hash==='#brain'){clock=26;select(0,true);elapsed=3.65}
  const ray=new T.Raycaster()

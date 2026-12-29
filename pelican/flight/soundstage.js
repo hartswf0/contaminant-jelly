@@ -83,7 +83,7 @@ export function mix(ctx,bank,report=()=>{}){
    const ocean=open*(1-.89*bay),dive=windowed(s,82,96.5,96.62,97)
    const hull=windowed(s,98,109,113.1,116),deep=windowed(s,107,112,113,115)
    const inner=windowed(s,112,115,117,119)
-   const gust=1+.11*sin(wall*1.175)+.14*sin(wall*.49)
+   const gust=(1+.11*sin(wall*1.175)+.14*sin(wall*.49))*(1-.73*freedom*(state.land||0))
    water(ocean*(.77-.3*dive)+.36*hull,4200-3150*bay-3150*hull)
    wash(.37*ocean+.12*inside+.2*hull,1370-1020*inside)
    wind((.281*open*(1-.69*bay)+.15*dive+.039*inside+.19*inner+.142*hull+neural*(.109+.237*blood))*gust,240+190*ocean+140*dive-124*inner-97*neural)
@@ -96,7 +96,7 @@ export function mix(ctx,bank,report=()=>{}){
    if(!prev||seeking||prev.seeking)return
    if(state.office&&freedom>.15){
      if(prev.flight<.45&&freedom>=.45)play('coo',10.04,.87,.74,.97,.13)
-     if(Math.floor(wall*2.02)!==Math.floor(prev.wall*2.02)&&rnd()>.46)play('feather',13.59,.49,.73*freedom,.73+.23*rnd(),rnd()-.5)
+     if(state.land<.4&&Math.floor(wall*2.02)!==Math.floor(prev.wall*2.02)&&rnd()>.46)play('feather',13.59,.49,.73*freedom,.73+.23*rnd(),rnd()-.5)
    }
    const ds=s-prev.s,dt=t-prev.t,delta=wall-prev.wall
    const through=q=>ds>0&&ds<.18&&prev.s>=0&&prev.s<q&&s>=q
@@ -174,6 +174,13 @@ export function mix(ctx,bank,report=()=>{}){
  function hush(pause){master.gain.setTargetAtTime(pause?0:.89,ctx.currentTime,.043)}
  function physical(kind,pan=0,gain=1){
    n=ctx.currentTime
+   if(kind==='perch'){
+     play('claw',55.435,.16,.48,1.12,-.2,.14)
+     play('claw',55.476,.14,.47,1.26,.28,.11,.056)
+     play('fold',13.11,.98,.81,.91,.2,.22,.09)
+     play('perched',10.18,1.27,.56,.94,-.42,.34,.75)
+   }
+   if(kind==='stroke'||kind==='flap')play('remiges',13.5+.25*rnd(),.24,.49*gain,.94+.28*rnd(),pan,.19,0,2310)
    if(kind==='tick')play('typing',34.227,.15,.55*gain,.86+.22*rnd(),pan,.71,0,4180)
    if(kind==='chair'){play('seat',53.15,.71,.52,.66,-.13,.37,0,1590);play('wheels',54.94,.56,.32,.69,.24,.32,.31,840)}
    if(kind==='foot'){play('shoe',55.48,.28,.49,.67+.15*rnd(),pan,.38,0,856);play('sole',13.58,.42,.74,.84+.16*rnd(),pan,.24,.038,1840)}

@@ -204,33 +204,66 @@ export function annex(parent){
    g.addColorStop(0,'#000');g.addColorStop(.65,'#355652');g.addColorStop(1,'#17272700')
    c.fillStyle=g;c.fillRect(0,0,w,h)
    c.strokeStyle='#afc99f';c.lineWidth=2;c.strokeRect(12,12,w-24,h-24)
-   c.fillStyle='#a5c7bb';c.font='bold 29px monospace'
-   c.fillText('RESPONSE  /  01 — 03',54,68)
-   c.textAlign='right';c.fillText('CLOSED LOOP',w-54,68)
-   c.textAlign='center'
+   const brass='#ffcc78',bone='#fff0c8',aqua='#95e1d3',rose='#ffab85'
+   c.lineCap='round';c.lineJoin='round';c.textAlign='center'
+   function line(h,w,...ps){
+     c.lineWidth=w;c.strokeStyle=h;c.beginPath()
+     for(let j=0;j<ps.length;j+=2)c.lineTo(ps[j],ps[j+1])
+     c.stroke()
+   }
+   function oval(x,y,r,s,h,turn=0){
+     c.fillStyle=h;c.beginPath();c.ellipse(x,y,r,s,turn,0,2*pi);c.fill()
+   }
+   c.fillStyle=bone;c.font='bold 29px monospace'
+   c.fillText('ORGANIC CONTROL     /     RESPONSE RECORDER',768,51)
+   for(let d of [1,-1]){
+     line('#a1c6b7',2,768+d*403,42,768+d*723,42)
+     for(let y of [35,733])oval(768+735*d,y,7,7,brass)
+   }
    for(let i=0;i<4;i++){
      let x=192+384*i
-     c.fillStyle='#fff1c9';c.font='bold 48px sans-serif'
-     c.fillText(['SENSE','SELECT','ACT','OUTCOME'][i],x,156)
+     c.fillStyle=bone;c.font='bold 55px sans-serif'
+     c.fillText(['SEE','RECALL','PECK','GRAIN'][i],x,133)
      c.save();c.translate(x,239)
-     c.strokeStyle='#b4ddcd';c.lineWidth=6;c.lineJoin='round';c.beginPath()
      if(!i){
-       c.moveTo(-67,0);c.quadraticCurveTo(0,-79,67,0);c.quadraticCurveTo(0,79,-67,0)
-       c.moveTo(20,0);c.arc(0,0,20,0,2*pi)
+       c.fillStyle=bone;c.beginPath()
+       c.moveTo(-69,0);c.quadraticCurveTo(-6,-84,69,0);c.quadraticCurveTo(1,79,-69,0);c.fill()
+       oval(0,-1,33,33,'#192b2c');oval(0,-1,27,27,aqua);oval(0,-1,17,17,'#182529');oval(-8,-10,7,7,bone)
      }else if(i===1){
-       c.moveTo(-51,0);c.lineTo(0,-43);c.lineTo(51,0);c.lineTo(0,43);c.closePath()
+       line(bone,7,-40,3,-40,-31,-40,-19,-10,-14,24,-20,41,-30,41,3)
+       c.fillStyle=bone;c.beginPath();c.moveTo(-65,2);c.lineTo(62,2);c.lineTo(45,24);c.lineTo(-43,24);c.fill()
+       c.fillStyle=brass;c.fillRect(-14,-9,38,11);c.fillRect(-9,-35,13,30)
+       line(aqua,6,-43,34,2,34,41,34)
      }else if(i===2){
-       c.moveTo(-29,-45);c.lineTo(-29,34);c.lineTo(-11,20);c.lineTo(3,49)
-       c.lineTo(22,40);c.lineTo(7,11);c.lineTo(36,9);c.closePath()
+       // A peck displaces the hinged key, drawn in profile.
+       c.fillStyle=bone;c.beginPath();c.moveTo(-57,10);c.quadraticCurveTo(-57,-59,-9,-42)
+       c.quadraticCurveTo(12,-37,19,-14);c.lineTo(46,4);c.lineTo(16,1)
+       c.quadraticCurveTo(6,24,-10,24);c.lineTo(-7,47);c.lineTo(-42,43);c.fill()
+       oval(-8,-17,12,12,'#182529');oval(-9,-19,4,4,brass)
+       line(rose,9,54,-31,54,34)
      }else{
-       for(let j=0;j<3;j++){c.moveTo(-48+j*41,44);c.lineTo(-48+j*41,29-j*28);c.lineTo(-20+j*41,29-j*28);c.lineTo(-20+j*41,44)}
+       for(let j=0;j<7;j++){
+         let x=(j%4)*23-36+(j>3?12:0),y=j>3?-18:1
+         oval(x,y,13,7,brass,-.63);line('#b55c37',2,x-6,y+4,x+7,y-5)
+       }
+       line(bone,8,-54,11,-36,37,37,37,54,11)
      }
-     c.stroke()
-     c.fillStyle='#ffe39b'
-     if(i<3){c.beginPath();c.moveTo(219,0);c.lineTo(171,-23);c.lineTo(171,23);c.closePath();c.fill()}
+     if(i<3){c.fillStyle=brass;c.beginPath();c.moveTo(218,0);c.lineTo(174,-21);c.lineTo(174,21);c.closePath();c.fill()}
      c.restore()
    }
-   c.fillStyle='#fbe0a9';c.font='bold 37px monospace';c.fillText('FEEDBACK',768,713)
+   // Parallel memory channels return to the executive motors.
+   c.font='bold 31px monospace'
+   for(let [j,name,h] of [[0,'01   DESK',brass],[1,'02   HANA',aqua],[2,'03  JULES',rose]]){
+     let y=380+75*j
+     c.fillStyle=h;c.fillText(name,331,y+9)
+     line(h,5,447,y,555,y,605,451+(j-1)*51)
+     oval(447,y,8,8,h)
+     line(h,5,931,451+(j-1)*51,981,y)
+   }
+   for(let j=0;j<20000;j++){
+     c.fillStyle=j%3?'#ffeec215':'#0b222352';c.fillRect(rand()*w,rand()*h,1+rand()*5,1.9)
+   }
+   c.fillStyle=brass;c.font='bold 41px monospace';c.fillText('FEEDBACK',768,708)
    for(let x of [376,1160]){
      c.beginPath();c.moveTo(x-22,622);c.lineTo(x+22,602);c.lineTo(x+22,642);c.closePath();c.fill()
    }
@@ -250,11 +283,48 @@ export function annex(parent){
  for(let r of [.482,.417,.365,.294,.205,.121]){
    mesh(fixed,new T.TorusGeometry(r,r>.46?.035:.011,8,72),r===.417?gold:trim,0,1.37,8.253+( .482-r)*.124)
  }
- const loopLight=basic(0xffc873)
- const loop=group(room,0,1.37,8.22)
+ // A darkened wheel and a flat trace mark each station at rest.
+ const loopLight=basic(0xffc873),wheels=[]
  for(let i=0;i<3;i++){
-   let p=mesh(loop,new T.TorusGeometry(.369,.022,8,38,1.82),channels[i])
-   p.rotation.z=i*2*pi/3
+   const rotor=group(room,0,1.37,8.22),r=.369-.092*i
+   const band=channels[i].clone()
+   mesh(rotor,new T.TorusGeometry(r,.024,8,62,5.48),band)
+   mesh(rotor,new T.CircleGeometry(.038,18),channels[i],r,0,-.001).rotation.y=pi
+   wheels.push({rotor,band,count:0,at:-2,angle:i*pi*2/3})
+ }
+ // Live cumulative response record, sampled by clock rather than by reward.
+ const strip=paint(384,208,()=>{})
+ mesh(room,new T.PlaneGeometry(1.09,.60),label(strip),-1.17,1.34,8.286).rotation.y=pi
+ let stamped=-1,log=[]
+ function record(t,learners){
+   const counts=wheels.map((v,i)=>learners[i]?.count||0)
+   if(t<stamped||counts.some((v,i)=>v<(log.at(-1)?.[i]||0))){log=[];stamped=-1}
+   if(t-stamped<.33)return
+   stamped=t
+   log.push(counts);if(log.length>62)log.shift()
+   const c=strip.image.getContext('2d')
+   c.fillStyle='#f6e7bd';c.fillRect(0,0,384,208)
+   c.fillStyle='#a6826055'
+   for(let x=10;x<380;x+=18)c.fillRect(x,10,1,188)
+   for(let y=12;y<204;y+=18)c.fillRect(10,y,364,1)
+   c.fillStyle='#192729';c.font='bold 21px monospace'
+   c.fillText('RESPONSES  /  TIME →',14,29)
+   const n=log.length
+   for(let i of [0,1,2]){
+     const col=['#a46410','#046663','#ba4328'][i]
+     const y=192-i*12,span=Math.max(30,counts[i]-log[0][i])
+     c.lineWidth=5;c.strokeStyle=col;c.beginPath()
+     let prev=y
+     c.moveTo(10,prev)
+     for(let j=0;j<n;j++){
+       const x=371-(n-1-j)*5.9
+       c.lineTo(x,prev)
+       prev=y-(log[j][i]-log[0][i])*126/span
+       c.lineTo(x,prev)
+     }
+     c.stroke();c.fillStyle=col;c.fillRect(365,prev-5,10,10)
+   }
+   strip.needsUpdate=true
  }
  const cue=mesh(room,new T.SphereGeometry(.04,16,12),loopLight)
  const idle=label(paint(512,512,c=>{
@@ -268,13 +338,20 @@ export function annex(parent){
  function update(t,refused,met=[],jobs=[],learners=[],shift=false){
    const still=shift&&met.every(Boolean)
    cue.visible=!still
-   for(let b of beats)b.o.visible=!still
+   record(t,learners)
+   for(let i=0;i<3;i++){
+     const w=wheels[i],stop=shift&&met[i],count=learners[i]?.count||0
+     if(count!==w.count){w.at=t;w.count=count}
+     if(!stop)w.rotor.rotation.z=shift?w.angle-.66*(count-Math.exp(-8*(t-w.at))):t*(.64+.16*i)
+     w.band.color.copy(channels[i].color).multiplyScalar(stop?.13:1+.42*Math.exp(-8*(t-w.at)))
+     beats[i].o.visible=!stop
+   }
+   beats[3].o.visible=!still
    for(let b of beats)b.o.position.copy(b.path.getPointAt((t/b.period)%1))
-   wait.visible=!!refused
+   wait.visible=!!refused&&!shift
    const phase=(t/(refused?6:3.9))%1
    cue.position.set(1.73-3.46*phase,1.995,8.213)
    cue.scale.setScalar(.94+.23*Math.sin(6*pi*phase))
-   if(!still)loop.rotation.z=(refused?-.54:.39)*t
    loopLight.color.set(refused?0xff9571:0xffdb87)
    for(let screen of screens){
      const {id,map}=screen,n=Math.floor(t*5)

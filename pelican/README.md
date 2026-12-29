@@ -2,13 +2,21 @@
 
 [Full journey](./index.html#watch) · [Eye to brain](./index.html#brain) · [Fly alongside](./index.html#loop) · [At the glass](./index.html#birds) · [Long journey](./index.html#deep) · [Synapse](./index.html#neuron) · [From the monitor to the wing](./index.html#return) · [Enter the memory](./index.html#memory) · [Dual sensorium prompt](./sensorium.md) · [Research](./notes.html) · [Office](./index.html#desk) · [Office walk](./index.html#walk) · [Airframe](./index.html#world) · [Last thought](./index.html#wake)
 
+## [Fly as a pigeon](./index.html#fly)
+
+The flight begins when all three hands leave their mice. The link above starts you in the same flock. The camera settles just over the bill. Drag left or right to bank and up or down to climb or dive. Tap for a stronger wingbeat. Release to follow the other birds. They lead you back to the stern. The last few metres of braking, foot extension and touchdown are assisted.
+
+On deck, tap either pigeon to enter its eye or the scattered grain to remember your own training. Drag vertically to move through the memory. Tap during training to feed the bird, or hold and release to withhold food. Replaying a memory on the ship leaves the collective refusal intact. Tap open sky to take off again. Hold still for a second and release in flight or on deck to return to the office.
+
+On a keyboard, steer with arrows or WASD, flap or launch with Space, and recall the three histories with 1, 2 or 3 while perched. Escape leaves a memory, then returns you to the office. The #fly shortcut does not require completing the office visits.
+
 ## [Leave the desk](./index.html#office)
 
 Tap anywhere away from your mouse or swipe up to stand. At the desk in the full journey, do this before the automatic click. Drag to look. Hold to walk forward, drag the lower left corner to move, or tap the floor. Tap a name on the overhead sign or a worker to walk over and enter their eye. On a keyboard, stand with W, walk with WASD, turn with the arrows and visit desks with 1, 2 or 3.
 
-Starting here, Hana remembers a ship crossing a blue-green sea. Jules remembers three models on a rotating table. Each pair of brains shares the timing of a different sequence of rewards and withdrawals. If you started by choosing a pigeon in the main journey, the other two memories belong to the remaining workers.
+The first pigeon remembers a pale freighter moving across dark ground glass. Hana remembers a ship crossing a blue-green sea. Jules remembers three models on a rotating table. Each pair of brains shares the timing of a different sequence of rewards and withdrawals. If you started by choosing a pigeon in the main journey, the other two memories belong to the remaining workers.
 
-Leave the training image untouched and the worker takes their hand off the mouse. A tap during training feeds the pigeon and keeps the worker clicking. Hold and release to withhold grain, or revisit to change a choice. Drag up or down inside the memory to move through time. Once all three stop, follow the board out to sea. Tap to come back. Return to desk 01 and click the physical mouse to take the original route. The shared refusal and the birds’ escape are imagined. This branch needs WebGL.
+Leave the training image untouched and the worker takes their hand off the mouse. A tap during training feeds the pigeon and keeps the worker clicking. Hold and release to withhold grain, or revisit to change a choice. Drag up or down inside the memory to move through time. Once all three stop, follow the board out to sea. Hold still and release to come back. Return to desk 01 and click the physical mouse to take the original route. The shared refusal and the birds’ escape are imagined. This branch needs WebGL.
 
 ## Full journey
 
@@ -19,6 +27,8 @@ On the default page, choosing a bird takes over the journey. The desk then waits
 ## Two brains
 
 [Start at the eye](./index.html#brain) to follow the neural passage without waiting for the approach. The cell and synapse are magnified interpretations. Filmed time, audible pulses, color changes and the connection between the bird and the worker are inventions. The five original training contacts can be changed by the viewer. The worker’s replay uses those outcomes and their intervals compressed into a shorter span.
+
+The office recorder follows the workers’ response counts and flattens as they withdraw. The diagram borrows from the supplied perception, action, and feedback models. Each cell scene replays the active history. A spine changes with the learner’s update. The timings, stimulation, cells and memory transfers are illustrative. The monochrome ship projection is an original animation informed by the ORCON stills.
 
 ## Alongside
 

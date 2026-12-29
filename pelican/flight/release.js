@@ -2,7 +2,7 @@ import * as T from 'three'
 
 // The flock is rigged in centimetres. X runs from bill to tail and the
 // starboard wing is mirrored only after it has been bent at the wrist.
-const {sin,cos,PI,max,min,exp}=Math, tau=2*PI, tint=h=>new T.Color(h)
+const {sin,cos,PI,max,min}=Math, tau=2*PI, tint=h=>new T.Color(h)
 const S=(x,a,b)=>T.MathUtils.smoothstep(x,a,b)
 const feathers=new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,specular:0x51535b,shininess:29})
 const silk=new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,specular:0x677e8e,shininess:16})
@@ -40,6 +40,53 @@ function palette(){
  }
  return {sphere,form,bake,grid}
 }
+// Flight and perch are two poses of the same limb. The toes stay level
+// with the planks after transfer, even as the neck and scapulae settle.
+function foot(parent,id,side){
+ const ankle=new T.Group(),shin=new T.Group()
+ parent.add(shin,ankle)
+ const toe=palette(),bone=palette(),band=[0xf9bc54,0x42c9bf,0xff7855][id]
+ const nail=0x463d40
+ bone.grid(18,9,(t,a,j)=>{
+   const metal=t>.18&&t<.451
+   const rim=j===4||j===8
+   const r=metal?(rim?.393:.362):.256+.034*cos(j*PI)+.088*cos(t*PI)**6
+   return [r*cos(a*tau),t,r*sin(a*tau),metal?(rim?0xbdb599:band):0xad6065]
+ })
+ bone.bake(shin)
+ toe.sphere(0xb6595e,0,.294,0,.39,.294,.36)
+ // Three front digits, one hind toe. Flatten the contact pads beneath the final joint.
+ for(let k of [-1,0,1,2]){
+   const back=k===2,ang=back?PI+.07*side:k*.61+.06*side
+   const len=back?1.89:k?2.36:3.06
+   toe.grid(17,8,(t,a,j)=>{
+     const r=(.197-.083*t+.018*cos(j*PI))*(1-S(t,.77,1))
+     const x=t*len,z=r*cos(tau*a),y=.203+.052*cos(t*PI*6)+.081*S(t,.68,.84)-.28*S(t,.85,1)
+     return [-x*cos(ang)+z*sin(ang),max(0,y+r*sin(tau*a)),x*sin(ang)+z*cos(ang),j>13?nail:0xc5716e]
+   })
+ }
+ toe.bake(ankle)
+ const thigh=new T.Mesh(new T.SphereGeometry(1,10,8),new T.MeshPhongMaterial({color:0x7b8290}))
+ parent.add(thigh)
+ const up=new T.Vector3(0,1,0),knee=new T.Vector3(),tmp=new T.Vector3()
+ const height=.1/parent.scale.x
+ return (land,flare)=>{
+   const reach=land+(1-land)*flare*.84
+   const plant=reach*reach*(3-2*reach)
+   ankle.position.set(5.95-(6.93+.28*side)*reach-1.7*sin(PI*reach),-2.31-(height-2.31)*plant,side*(1.27+.36*reach))
+   ankle.rotation.z=PI*(1-S(reach,.01,.89))
+   ankle.rotation.y=.08*reach*side
+   knee.set(3.43-1.92*reach,-1.75-4.29*reach,1.43*side)
+   shin.position.copy(ankle.position);shin.position.y+=.28
+   tmp.subVectors(knee,shin.position)
+   shin.scale.y=tmp.length()
+   shin.quaternion.setFromUnitVectors(up,tmp.normalize())
+   tmp.set(-1.4,-1.46,side*1.42).sub(knee)
+   thigh.position.copy(knee).addScaledVector(tmp,.5)
+   thigh.scale.set(.68+.24*reach,tmp.length()*.53,.75)
+   thigh.quaternion.setFromUnitVectors(up,tmp.normalize())
+ }
+}
 function body(rig,id){
  const a=palette(),b=palette()
  let grey=[0x95a4b6,0x8291a5,0xaeb4bd][id],blue=[0x485565,0x374758,0x565e70][id]
@@ -47,10 +94,16 @@ function body(rig,id){
    [-7.52,.65,2.8,2.46,0x417775],[-6.6,.07,3.28,2.77,0x3e8682],[-5.38,-.32,3.52,3.15,0x605672],
    [-4.13,-.59,3.55,3.41,0x707389],[-2.3,-.73,3.49,3.68,0x8494ab],[.25,-.81,3.27,3.6,grey],
    [3.2,-.71,2.73,3.23,grey],[5.53,-.39,2.04,2.52,0xbbc5cc],[7.59,-.13,1.3,2.17,0xa9b4c0],[9,.04,.04,.17,0x6c7581]])
- for(let k of [-1,1]){
-   // Tarsi tucked beneath the vent.
-   a.sphere(0x894e51,5.24,-2.02,k*1.26,1.83,.27,.31)
-   for(let j=-1;j<=1;j++)a.sphere(0x9c5f64,7.03,-1.89,k*1.26+j*.22,1.2-.18*Math.abs(j),.13,.12,7)
+ // Narrow overlapping neck hackles catch the edge light.
+ for(let j=0;j<5;j++)for(let k=0;k<18;k++){
+   const angle=(k+.5*j)*tau/18,l=j*.65
+   const base=-8.69+l,yy=1.49-l*.714,ry=2.16+l*.58,rz=2.03+l*.49
+   a.grid(4,3,(t,u)=>{
+     const width=(u-.5)*.421*(1-.65*t**3),theta=angle+width
+     const dr=.26*t+.16*sin(t*PI)+.11
+     return [base+t*.98,yy-.47*t+(ry+dr)*cos(theta),(rz+dr)*sin(theta),
+       j<3?(k%2?0x3c7779:0x477676):(k%2?0x6a6279:0x605477),.82+.13*t+.09*cos(width*16)]
+   })
  }
  a.bake(rig,silk)
  const head=new T.Group()
@@ -68,6 +121,9 @@ function body(rig,id){
    b.sphere(0xfffdf1,-3.16,1.63,k*2.344,.091,.092,.037,7)
  }
  b.bake(head)
+ const collar=palette()
+ collar.form([[-2,0,.12,.15,blue],[-1.43,0,1.61,1.68,0x42646b],[0,0,2.1,1.96,0x387478],[1.5,0,2.48,2.13,0x426d79],[2,0,1.8,1.58,0x56637d]])
+ const throat=collar.bake(rig,silk)
  const fan=new T.Group();rig.add(fan);fan.position.set(5.25,-.61,0)
  const tail=palette()
  for(let j=0;j<12;j++){
@@ -80,7 +136,7 @@ function body(rig,id){
    })
  }
  tail.bake(fan)
- return {head,fan}
+ return {head,fan,throat}
 }
 function wing(parent,side,id){
  const a=palette(),dove=[0xa6b1c4,0x8c9eab,0xb6c0cb][id]
@@ -120,12 +176,26 @@ function wing(parent,side,id){
  const material=feathers.clone(),blade=a.bake(parent,material)
  blade.scale.z=side;blade.position.set(-.88,.76,side*2.1)
  blade.frustumCulled=false
+ // Resting remiges stack down the sides, with their tips crossing above the tail.
+ // Generate both rest position and its normals from the original feather topology.
+ const g=blade.geometry,pos=g.attributes.position,folded=g.clone(),out=folded.attributes.position
+ for(let i=0;i<pos.count;i++){
+   const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i)
+   const r=S(z,9,26),chord=(x+5.3)/16
+   const fore=-4.42+.615*z+.37*(x+4.8)
+   const level=1.66-4.97*chord+(.36+2.4*chord)*r+.18*y
+   const flank=1.43+1.06*sin(chord*PI)-.196*x*.1+.28*y
+   out.setXYZ(i,fore,level,flank-3.15*S(fore,1.9,15)-.68*S(z,15,26))
+ }
+ folded.computeVertexNormals()
+ g.setAttribute('mantle',out);g.setAttribute('mantleNormal',folded.attributes.normal)
+ const settle={value:0}
  // Each strip is continuous over both joints. The inner and outer fans
  // share the same bend field, so overlapping vanes do not detach.
  const rise={value:new T.Vector3()},reach={value:new T.Vector3()},flex={value:new T.Vector2()}
  material.onBeforeCompile=shader=>{
-   Object.assign(shader.uniforms,{rise,reach,flex})
-   shader.vertexShader='uniform vec3 rise,reach; uniform vec2 flex;\n'+shader.vertexShader
+   Object.assign(shader.uniforms,{rise,reach,flex,settle})
+   shader.vertexShader='attribute vec3 mantle,mantleNormal; uniform float settle; uniform vec3 rise,reach; uniform vec2 flex;\n'+shader.vertexShader
     .replace('#include <beginnormal_vertex>',`
      #include <beginnormal_vertex>
      float wingSpan=position.z;
@@ -136,22 +206,32 @@ function wing(parent,side,id){
      vec3 bone=vec3(1.-innerBend,innerBend-outerBend,outerBend);
      float Y=dot(bone,rise),Z=dot(bone,reach);
      objectNormal=vec3(normal.x-normal.y*twist,normal.y*Z+normal.z*Y,normal.z*Z-normal.y*Y);
+     objectNormal=mix(objectNormal,mantleNormal,settle);
     `)
     .replace('#include <begin_vertex>',`
      vec3 arm=vec3(min(wingSpan,7.),clamp(wingSpan-7.,0.,7.),max(wingSpan-14.,0.));
      float depth=position.y+position.x*twist;
      vec3 transformed=vec3(position.x+sweep*flex.x,dot(arm,rise)+depth*Z,dot(arm,reach)-depth*Y);
+     transformed=mix(transformed,mantle,settle);
+     transformed.x+=settle*(1.-settle)*1.47*wingSpan;
+     transformed.y+=settle*(1.-settle)*.51*wingSpan;
     `)
  }
  // Elbow and wrist lag the power stroke; the outer fan folds on recovery.
- return (phase,drive,bank)=>{
+ return (phase,drive,bank,land,flare)=>{
+   settle.value=S(land,.19,.992)
+   drive*=1-S(land,.04,.53)
+   bank*=1-land
+   // Arrest the downstroke as the breast comes over the deck.
+   const guard=max(S(flare,.04,.6),S(land,.01,.27))
    const beat=phase+side*.039
-   const a=.136+drive*(.87*sin(beat)+.078*cos(2*beat))+side*bank
-   const b=.093+drive*(1.03*sin(beat-.36)+.07*cos(beat*2))
-   const c=-.044+drive*(1.27*sin(beat-.65)-.11*cos(beat*2))
+   const a=.136+flare*.38+drive*(.87*sin(beat)+.078*cos(2*beat))+side*bank
+   const b=.093+flare*.65+drive*(1.03*sin(beat-.36)+.07*cos(beat*2))
+   const c=-.044+flare*.72+drive*(1.27*sin(beat-.65)-.11*cos(beat*2))
    const fold=drive*S(cos(beat-.25),-.1,.81)
-   rise.value.set(sin(a),sin(b),sin(c))
-   reach.value.set(cos(a),cos(b),cos(c))
+   const A=a+guard*max(0,.036-a),B=b+guard*max(0,.04-b),C=c+guard*max(0,.05-c)
+   rise.value.set(sin(A),sin(B),sin(C))
+   reach.value.set(cos(A),cos(B),cos(C))
    flex.value.set(fold*4+.68*sin(beat)*drive,drive*cos(beat)*.33)
  }
 }
@@ -160,25 +240,43 @@ export function release(){
  const birds=[[-.2,0,.28],[.167,.308,-.224],[.301,-.287,-.038]].map(([x,y,z],id)=>{
    const rig=new T.Group();root.add(rig)
    rig.scale.setScalar([.01,.00964,.0101][id])
-   const {head,fan}=body(rig,id),left=wing(rig,-1,id),right=wing(rig,1,id)
-   return t=>{
-     const u=t+id*2.704
-     // Slow-motion wingbeat with short glides at different times.
-     const phase=tau*([2.68,2.95,2.52][id]*t+.079*sin(2.38*u))+id*1.42
+   const torso=new T.Group();rig.add(torso)
+   const {head,fan,throat}=body(torso,id),left=wing(torso,-1,id),right=wing(torso,1,id)
+   const feet=[foot(rig,id,-1),foot(rig,id,1)]
+   const wingTime=t=>tau*([2.68,2.95,2.52][id]*t+.079*sin(2.38*(t+id*2.704)))+id*1.42
+   const bird={rig,head,torso,animate,phase:0,pose}
+   function animate(t,drive=1,bank=0,land=0,flare=0){
+     const u=t+id*2.704,phase=bird.phase=wingTime(t)
+     const perched=S(land,.27,1),brace=flare*(1-land)
+     const tilt=-.32*land-.248*brace+.009*sin(u*2.47)*perched
+     torso.rotation.z=tilt
+     left(phase,drive,bank*.27,land,brace);right(phase,drive,bank*.27,land,brace)
+     for(const move of feet)move(land,brace)
+     fan.rotation.z=.053+(.087*drive*sin(phase-.73)-.35*brace)*(1-land)+.105*land
+     fan.rotation.y=.071*cos(u*1.2)*(1-land)
+     fan.scale.z=(.89+.18*drive+.14*sin(u*1.49))*(1-land)+.654*land+.55*brace
+     // Hold, look and settle at different times, keeping the skull level.
+     const glance=Math.tanh(4*sin(.83*u+.46*sin(u*1.39)))
+     const neck=perched*(1+.11*glance+.059*cos(u*2))
+     head.position.set(-8.7+1.26*neck,1.73+2.15*neck,0)
+     throat.visible=neck>.001
+     throat.position.set(-8.38+.54*neck,1.52+1.24*neck,0)
+     throat.rotation.z=-1.09*neck
+     head.rotation.y=(.152*cos(.8*u)+.05*sin(.46*u))*(1-land)+.62*glance*perched
+     head.rotation.z=-.67*rig.rotation.z-tilt+.021*drive*cos(phase+.64)*(1-land)+.111*perched
+   }
+   function pose(t){
+     const u=t+id*2.704,phase=wingTime(t)
      const drive=.054+.946*S(cos(u*1.39+.18*sin(t*1.85)),-.71,-.03)
      const bank=.107*sin(u*1.55)+.068*cos(u*.87)
      rig.position.set(x+.049*sin(.81*u)+.019*cos(1.22*u),
        y+.053*sin(1.24*u)+.013*cos(2.28*u)-.012*drive*sin(phase-.4),z+.056*cos(.96*u))
      rig.rotation.set(bank,.136*cos(1.78*u),-.024+.039*cos(1.04*u)+.046*drive*cos(phase),'YXZ')
-     left(phase,drive,bank*.27);right(phase,drive,bank*.27)
-     fan.rotation.z=.053+.087*drive*sin(phase-.73)
-     fan.rotation.y=.071*cos(u*1.2)
-     fan.scale.z=.89+.18*drive+.14*sin(u*1.49)
-     head.rotation.y=.152*cos(.8*u)+.05*sin(.46*u)
-     head.rotation.z=-.67*rig.rotation.z+.021*drive*cos(phase+.64)
+     animate(t,drive,bank)
    }
+   return bird
  })
- function pose(t){for(const move of birds)move(t)}
+ function pose(t){for(const bird of birds)bird.pose(t)}
  pose(0)
- return {root,pose}
+ return {root,pose,birds}
 }
