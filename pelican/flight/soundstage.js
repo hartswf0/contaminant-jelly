@@ -72,13 +72,14 @@ export function mix(ctx,bank,report=()=>{}){
    ear=az*.69
    const flying=s<0
    const j=state.journey??-1
-   const neural=windowed(j,5.2,8.4,28,32)+windowed(j,54,58,70,74)
+   const neural=windowed(j,5.2,8.4,28,32)+(state.handoff?0:windowed(j,54,58,70,74))
    const bodyClock=j<40?j*1.83:(j-54)*1.12
    const squeeze=bodyClock-Math.floor(bodyClock)
    const blood=Math.exp(-((squeeze-.16)**2)*83)+.53*Math.exp(-((squeeze-.42)**2)*97)
    const bay=flying?windowed(t,12,20,46,57):1-ramp(s,2,6)+windowed(s,42,46,55,64)
    const freedom=state.flight||0
-   const inside=windowed(s,4,8,29,33)*(1-neural)+(state.glass||0),desk=windowed(s,29.7,33.5,40,45)*(1-neural)*(1-freedom)*(1-(state.glass||0))+windowed(s,119,121.4,125.5,130)
+   const shift=state.handoff?ramp(j,42,55):0
+   const inside=(1-.75*shift)*windowed(s,4,8,29,33)*(1-neural)+(state.glass||0),desk=Math.max(shift,windowed(s,29.7,33.5,40,45))*(1-neural)*(1-freedom)*(1-(state.glass||0))+windowed(s,119,121.4,125.5,130)
    const open=flying?1:freedom+1-ramp(s,1,5)+windowed(s,42.5,46,96.16,96.9)+ramp(s,127,131)
    const ocean=open*(1-.89*bay),dive=windowed(s,82,95.73,96.16,96.93)
    const hull=windowed(s,98.6,104.8,112,114.23),deep=windowed(s,105,110.7,113,114.6)
@@ -99,16 +100,16 @@ export function mix(ctx,bank,report=()=>{}){
      if(state.land<.4&&Math.floor(wall*2.02)!==Math.floor(prev.wall*2.02)&&rnd()>.46)play('feather',13.59,.49,.73*freedom,.73+.23*rnd(),rnd()-.5)
    }
    const ds=s-prev.s,dt=t-prev.t,delta=wall-prev.wall
-   const through=q=>ds>0&&ds<.27&&prev.s>=0&&prev.s<q&&s>=q
-   const pass=q=>dt>0&&dt<.18&&prev.t<q&&t>=q
-   const headCross=at=>prev.journey<at&&j>=at&&j-prev.journey<.18
+   const through=q=>ds>0&&ds<.33&&prev.s>=0&&prev.s<q&&s>=q
+   const pass=q=>dt>0&&dt<.32&&prev.t<q&&t>=q
+   const headCross=at=>prev.journey<at&&j>=at&&j-prev.journey<.33
    if(headCross(17.5))play('dendrite',16.08,.88,.9,.59,-.4,.43,0,1250)
    if(headCross(24.52)){
      play('fusion',30.12,.67,.75,.82,.13,.7,0,2650)
      play('release',49.26,1.41,.52,.66,-.04,.43,.16,1860)
    }
    if(headCross(28.1))play('channel',31.01,.69,.64,1.2,.04,.65)
-   if(j>=58&&j<65&&state.trace){
+   if(!state.handoff&&j>=58&&j<65&&state.trace){
      const tr=state.trace,first=tr[0].at,duration=Math.max(.01,tr.at(-1).at-first)
      for(const [i,event] of tr.entries()){
        const at=58.6+5.94*(event.at-first)/duration
@@ -137,13 +138,16 @@ export function mix(ctx,bank,report=()=>{}){
        }
      })
    }
-   if(inside>.35&&memory&&prev.memory&&ds>0&&ds<.18){
+   if((inside>.2||state.handoff)&&memory&&prev.memory&&ds>0&&ds<.33){
      const {r,since}=memory,passed=q=>since>=q&&since-q<memoryAt(s)-memoryAt(prev.s)+.000001
-     if(passed(0))knock(id,0,1.15)
+     if(passed(0)){
+       knock(id,-.25*shift,1.1-.86*shift)
+       if(shift>.12)play('finger',34.229,.158,.94*shift,1.07,.34,.22,.035)
+     }
      if(passed(.1)){
        if(r>0){
          play('gate',55.16,.26,.48,.92,.06,.4)
-         play('seed',49.21,1.67,.73,.89+.18*rnd(),-.13,.25,.089)
+         play('seed',49.21,1.04,.56,1.03+.18*rnd(),-.13,.25,.089)
          play('swallow',rnd()>.5?12.16:13.56,.6,1.09,.78+.19*rnd(),.11,.2,.95)
        }else{
          play('shut',55.44,.51,.79,.84,-.14,.54)
@@ -154,7 +158,7 @@ export function mix(ctx,bank,report=()=>{}){
    }
    if(through(5.95)||through(47.2))play('settle',13.31,.88,.95,.91,.18,.43)
    if(headCross(72.3)||through(120.9))play('sleeve',17.34,.57,1.16,.74,.38,.24)
-   if(through(34.37))knock(id,-.29,1.07,true)
+   if(through(34.37))knock(id,-.29,.57,true)
    if(through(38.11))play('keyboard',41.25,.75,.49,.95,-.58,.6,0,2650)
    if(through(52.6)||flying&&pass(43.6))play('valve',53.06,.84,.86,.91,-.26,.45)
    if(through(57.4)||flying&&pass(48.4))play('rod',53.9,.9,.66,.74,.16,.46)

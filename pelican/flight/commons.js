@@ -1,4 +1,4 @@
-import {sortie} from './sortie.js'
+import {sortie,recallRate} from './sortie.js'
 import * as T from 'three'
 import {annex} from './annex.js'
 import {staff} from './staff.js'
@@ -149,7 +149,7 @@ export function commons(module,bank,home,hear){
      if(!up&&!standing){stage='seat';p.yaw=0;p.tilt=-.09}
    }else if(stage==='walk')move(dt)
    else if(stage==='visit'){
-     visit+=dt
+     visit+=dt*recallRate(visit)
      if(visit>=41.9&&refused[guest]!==withdraw){
        refused[guest]=withdraw
        if(withdraw)hear('cloth',.2)
@@ -158,7 +158,7 @@ export function commons(module,bank,home,hear){
        stage='walk';const other=guest===1?2:1
        if(pending>=0){go(pending);pending=-1}
        else if(refused.every(Boolean))go(3)
-       else if(!refused[other])turnTo(atan2(where(other)-p.x,5.35-p.z),-.07)
+       else if(!refused[other]){turnTo(atan2(where(other)-p.x,5.35-p.z),-.07);turn.next=other}
      }
    }else if(stage==='ending'){
      if(escape)depart+=dt;else {ending+=dt;sky.tick(dt)}
@@ -238,6 +238,8 @@ export function commons(module,bank,home,hear){
    }
    if(stage==='ending')return
    if(stage!=='walk')return
+   // A tap following the turn accepts the invitation to the next desk.
+   if(turn?.next&&abs(x/innerWidth-.5)<.20&&abs(y/innerHeight-.5)<.21){go(turn.next);return}
    const near=(u,v,d)=>Math.hypot(x-u,y-v)<d
    for(let i of [1,2]){
      const a=screen(where(i),1.22,5.35),b=screen(where(i),2.42,6.22)

@@ -73,14 +73,18 @@ export function shiftGame(study,audio){
        audio.physical(g.fed?'seed':'stop')
      }
      if(g.finish>=0){
-       g.finish+=dt
+       // Keep taps, payouts and peck delays in real seconds. Only the
+       // camera travels faster. The exterior still waits for the player.
+       g.finish+=dt*(1.42+.66*S(g.finish,1.8,4.3)-.54*S(g.finish,6,9)+.63*S(g.finish,10.4,14.6))
+       const drift=dt*(1.42+.24*S(g.sweep,1.6,3.6))
        if(g.finish>15){
          // Hold the exterior while the player is working. A pause carries
          // the camera back to the three keys, then through the eye.
          if(g.sweepBack){
-           g.sweep=Math.max(0,g.sweep-dt)
+           g.sweep=Math.max(4.4,g.sweep-drift)
            if(g.sweep<=4.4)g.sweepBack=false
-         }else if(g.sweep<4.4||g.sweep>4.52||g.since>2.6&&g.finish>22.3)g.sweep+=dt
+         }else if(g.sweep<4.4)g.sweep=Math.min(4.4,g.sweep+drift)
+         else if(g.sweep>4.52||g.since>2.35&&g.finish>26.2)g.sweep+=drift
          if(g.sweep>=8.8){record();return 'depart'}
        }
      }

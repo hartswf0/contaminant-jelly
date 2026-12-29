@@ -1,6 +1,4 @@
 import * as T from 'three'
-import {birdBrain} from './cerebrum.js'
-import {humanBrain} from './gyri.js'
 import {arbor} from './arbor.js'
 import {junction} from './junction.js'
 const {smoothstep:S,lerp:L}=T.MathUtils,{sin,cos,PI}=Math
@@ -9,9 +7,9 @@ const V=(...p)=>new T.Vector3(...p)
 // subsequent view already runs inside the aperture before the lens gets there.
 export function mind(r){
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(38,1,.009,80)
- const avian=birdBrain(),human=humanBrain(),tree=new T.Group()
+ const tree=new T.Group()
  const fire=arbor(tree),syn=junction()
- scene.add(avian,human,tree)
+ scene.add(tree)
  scene.background=new T.Color(0x273f40)
  const fog=scene.fog=new T.FogExp2(0x355757,.048)
  const key=new T.DirectionalLight(0xffe0bf,2.0),fill=new T.DirectionalLight(0xa6ded8,2.61)
@@ -59,28 +57,17 @@ export function mind(r){
      syn.pose(t,aspect,yaw*.28,0)
      render(syn.scene,syn.cam,dest);return
    }
-   const man=type==='human',neural=type==='cell'||type==='trace'
-   tree.visible=neural;avian.visible=type==='pigeon';human.visible=man
-   fog.density=neural?.074:.04
    particle.position.set(.12*sin(time*.54),time*.028,0)
-   const center=V(0,0,0)
-   let range,bearing,angle
-   if(neural){
-     const after=type==='trace'
-     const z=after?1-S(time,-1.8,2.1):S(time,3.75,10.7)
-     const dist=(7.1+4.16*wide)*(after?.69+.27*S(time,1.4,7.5):1.22-.26*S(time,0,4.8))
-     range=L(dist,1.215,z)
-     bearing=(after?.24:-.35)+.053*time
-     angle=.13*cos(time*.4)
-     tree.rotation.z=after?.53:0
-     fire(time,after,history)
-   }else{
-     const push=man?1-S(time,0,4.8)-.17*S(time,4.65,9.4):S(time,5.15,10)
-     range=L((man?4.54:4.12)+wide*4.52,1.38,push)
-     center.set(0,-.046,0).lerp(man?V(-.21,-.28,.79):V(.19,-.245,.753),push)
-     bearing=(man?-.28:.41)*(1-push)*(1-.94*S(time,0,7.9))
-     angle=.19-.23*S(time,1,8)
-   }
+   const after=type==='trace',p=S(time,-.5,10.7)
+   // Enter obliquely between the fibres, then follow the cell wall in.
+   const near=S(time,1,10.65),pull=S(time,-1.2,7)
+   const center=after?V(.33*pull,.6*pull,0):V(-1.46*(1-p),.38*Math.sin(PI*p),0)
+   const range=after?L(1.42,5.9+2*wide,pull):1.15+(4.5+2.15*wide)*(1-near)+1.72*(1-p)
+   let bearing=after?.13+.37*pull:-.42+.6*p
+   const angle=after?.07-.21*pull:.11-.21*p
+   fog.density=.072
+   tree.rotation.z=after?.53:.04-.07*p
+   fire(time,after,history)
    bearing+=yaw*.89
    cam.position.copy(center).addScaledVector(V(sin(bearing)*cos(angle),sin(angle),cos(bearing)*cos(angle)),range)
    cam.aspect=aspect;cam.lookAt(center);cam.updateProjectionMatrix();cam.updateMatrixWorld()

@@ -147,6 +147,7 @@ export function river(shared=null,interactive=false){
  }
  function play(g,map,under,exit){
    if(width!==innerWidth||height!==innerHeight)size()
+   cam.aspect=width/height
    const f=g.finish,k=S(g.focus,.49,.93),wide=min(.883*cam.aspect,1.02)
    const portrait=clamp((1-cam.aspect)/.55,0,1)
    first.visible=second.visible=motes.visible=door.visible=false
@@ -206,12 +207,14 @@ export function river(shared=null,interactive=false){
    }
    finish(scene,cam,g.t,k*(1-a),0,0,0,null,k<1?under.texture:exit,k<1?1-k:S(f,9.47,11.5))
  }
- function draw(t,air=t,exit=null,target=null,lookX=0,lookY=0,wake=0,aftermath=false){
+ function draw(t,air=t,exit=null,target=null,lookX=0,lookY=0,wake=0,aftermath=false,transfer=null,feedTime=0){
    terminal.badge(true);deskBill.visible=false
    motes.visible=true;nearBill.rotation.set(0,0,0);terminal.awaken(screen.texture,99)
    if(shared){yaw=lookX;pitch=lookY}
    door.visible=false
    if(width!==innerWidth||height!==innerHeight)size()
+   const feedRatio=S(feedTime,42.5,46.6)
+   cam.aspect=L(width/height,4/3,feedRatio)
    const m=memory.read(t),w=memory.read(t,true)
    const live=windowed(t,11.04,12.15,28.92,30.32),desk=S(t,39,41.46)
    const portrait=clamp((1-cam.aspect)/.55,0,1)
@@ -224,6 +227,25 @@ export function river(shared=null,interactive=false){
      [62.5,-.634,-.31,-33.43,-.646,-.494,-35.7,44],
      [64,-.646,-.494,-35.25,-.646,-.494,-36.2,46],
      [65,-.646,-.494,-35.67,-.646,-.494,-36.2,46]],t):spline(route,t)
+   // Back through the very glass the beak touched, down the desk to the
+   // mouse. The last peck flexes the finger before the voluntary click.
+   if(transfer){
+     const u=transfer.u
+     const shot=spline([
+       [42,-.646,-.494,-35.43, -.646,-.494,-36.45,51],
+       [44,-.646,-.494,-34.82, -.646,-.494,-36.45,52],
+       [47,-.56,-.36,-33.77, -.60,-.50,-35.8,53],
+       [51,-.22,-.12,-32.63, -.30,-.78,-35.38,55],
+       [54,.035,-.12,-32.16, .18,-1.17,-34.36,54],
+       [57,.29,-.65,-32.96, .58,-1.41,-33.97,48],
+       [60.5,.38,-1.10,-33.62, .56,-1.43,-33.94,44],
+       [63,.47,-1.06,-33.51, .56,-1.41,-33.94,44],
+       [68,.47,-.23,-32.37, .42,-1.31,-34.18,46],
+       [74,.10,.31,-31.05, .035,-.91,-34.48,53]
+     ],u)
+     params.splice(0,7,...shot)
+     blend.value=1-S(u,42.5,46.6)
+   }
    const eye=cam.position.set(...params.slice(0,3)),look=V(...params.slice(3,6))
    if(wake>0){
      // Register the remembered key on the CRT with the previous focal point.
@@ -252,25 +274,45 @@ export function river(shared=null,interactive=false){
    eye.lerp(asBird,live)
    look.lerp(V(.04,-.09-.98*m.dip-.022*m.open+.14*stroke-.20*m.anticipation,-12+.35*m.dip),live)
    let wobble=interactive?.009:.024+.013*cos(air*2.2)
-   eye.y+=wobble*sin(air*2.22)+live*.015*m.loss*sin(t*49)
-   eye.x+=.019*sin(air*1.13)
+   const damp=transfer?S(transfer.u,45,51):1
+   eye.y+=damp*wobble*sin(air*2.22)+live*.009*m.loss*sin(t*41)
+   eye.x+=damp*.019*sin(air*1.13)
    if(interactive&&live>0){
+     // A short head thrust does not move the entire view by a body length.
+
      // The base of the beak stays behind the near plane while its tip meets the key.
      const steady=V(x-.028,y+.365+.15*seedDip,z-12+.676)
+     steady.z+=.39*stroke
+     steady.y+=.09*seedDip
+     // Keep the bill free to jab inside the receding screen. A second
+     // head lunge here used to undo the pullback and magnify the ship.
+     if(feedTime){
+       const drift=S(feedTime,42,43.1)
+       steady.z=L(steady.z,-12+1.64+.23*feedRatio,drift)
+       steady.y=L(steady.y,.33-.58*seedDip,drift)
+       steady.x*=1-.77*drift
+     }
      eye.lerp(steady,live)
    }
    if(interactive)nearBill.scale.z=1+.35*(1-live)
    const baseFoV=params[6]+portrait*(8+live*8+desk*4)+live*(2*m.withdraw+5*stroke)
-   cam.fov=baseFoV;cam.near=.004+.105*windowed(t,11.13,11.65,29.8,30.72)
+   cam.fov=feedTime?L(baseFoV,71,S(feedTime,42.7,44.8)):baseFoV;cam.near=.004+.105*windowed(t,11.13,11.65,29.8,30.72)
    cam.lookAt(look)
    if(!interactive)cam.rotateZ(.035*sin(.75*t)+live*(.114*m.withdraw+.034*sin(t*3.55)-.06*stroke)+desk*.036*w.loss)
    cam.rotateY(yaw*(1-blend.value));cam.rotateX(pitch)
    cam.updateProjectionMatrix();cam.updateMatrixWorld()
    motes.material.opacity=.51*(1-.98*desk)
    motes.position.set(sin(air*.26)*.24,cos(air*.17)*.16,cos(air*.29)*.22)
+   const echoTime=transfer?memory.read(transfer.t+echo,true):null
    const hit=interactive?(t>=56.4&&t<57.35?t-56.4:-1):(w.since<1?w.since:-1)
-   terminal.press(interactive?air:t,hit,interactive&&t===56.4);deposit(w)
+   terminal.press(interactive?air:t,hit,interactive&&t===56.4);deposit(echoTime||w)
    hand(t,hit<0?0:exp(-6*hit)*min(1,hit*36),interactive?.68-.52*cos(air*2.1):clamp(w.withdraw-.61*w.anticipation+.17+.22*sin(t*2.18),0,1))
+   if(transfer){
+     const a=echoTime
+     const echoPress=(a.approach*.55+Math.exp(-5.2*a.since))*(1-S(transfer.u,54,57))
+     const tension=clamp(.54-.46*a.valence+.38*a.withdraw-.28*a.anticipation,0,1)
+     hand(t,echoPress,L(tension,.68-.52*cos(air*2.1),S(transfer.u,63,74)))
+   }
    scene.fog.density=.083-.074*windowed(t,5,9,29,32)-.074*desk
    first.visible=t<9.9;second.visible=t>28.95&&t<42;cubicle.visible=t>35;room.visible=t<32.4
    if(interactive){
@@ -284,7 +326,9 @@ export function river(shared=null,interactive=false){
    }
    if(first.visible)a(t,eye.z,m.valence)
    if(second.visible)b(t,eye.z+22,m.valence)
-   if(cubicle.visible){
+   if(transfer&&transfer.u<61){
+     terminal.awaken(transfer.feed,99)
+   }else if(cubicle.visible){
      // The CRT sees the very same box, from beside the bird. No video plate.
      cubicle.visible=second.visible=false
      const k=t-echo;lead.visible=true;pigeon.pose(0,0,0,k,true);nearBill.visible=false;pigeon.root.visible=true
@@ -330,7 +374,8 @@ export function river(shared=null,interactive=false){
      pigeon.root.position.copy(pos);cubicle.visible=true;second.visible=t<42;room.visible=false
    }
    if(cubicle.visible&&floor)floor.pose(cam,hand)
-   finish(scene,cam,air,live,live*(blink*.58+m.loss*.37),live*m.withdraw+desk*w.withdraw,live*m.valence+desk*w.valence,target,exit,interactive&&t<33?S(t,30.93,31.93):S(t,63.54,64.9))
+   const polish=transfer?1-S(transfer.u,42,43.9):0
+   finish(scene,cam,air,live,live*(blink*.58+m.loss*.37),live*m.withdraw+desk*w.withdraw,live*m.valence+desk*w.valence,target,polish?transfer.feed:exit,polish|| (interactive&&t<33?S(t,30.93,31.93):S(t,63.54,64.9)))
    if(!target&&!interactive)audio.update(t,m,w)
    return [t,cam.position.toArray().map(x=>+x.toFixed(2)),r.info.render.calls,r.info.render.triangles]
  }

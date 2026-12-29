@@ -4,6 +4,11 @@ const {min,max,sin,cos,exp,hypot,atan2,PI}=Math
 export const smooth=(x,a,b)=>{x=min(1,max(0,(x-a)/(b-a)));return x*x*(3-2*x)}
 const clamp=(x,d=1)=>max(-d,min(x,d)),wrap=x=>atan2(sin(x),cos(x)),follow=(a,b,k,dt)=>a+(b-a)*(1-exp(-k*dt))
 export const roof=7.61,perch=-47.4,lane=-1.85
+// Keep the body approach and the recovery gentle. Cross the remembered
+// interval briskly without changing the gesture or flight clocks.
+export function recallRate(t){
+ return 1.36+1.32*smooth(t,1,5)-.82*smooth(t,16,20)+.79*smooth(t,35,38)-1.29*smooth(t,41,46)
+}
 export function sortie(hear=()=>{}){
  const s={},keys=new Set()
  let steer=0,climb=0,touch=null,beat=0
@@ -57,7 +62,7 @@ export function sortie(hear=()=>{}){
  }
  function step(dt){
    if(s.recall>=0){
-     s.visit+=dt
+     s.visit+=dt*recallRate(s.visit)
      if(s.visit>=46.5){s.recall=-1;s.visit=0;clear()}
      return
    }

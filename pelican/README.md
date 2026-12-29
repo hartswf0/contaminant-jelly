@@ -4,7 +4,7 @@
 
 Tap the moving ship on the desk monitor. Five hits or three consecutive misses start the pullback. Keep playing. Tap the ship on any of the three glass screens, then the ship out on the waves. Try tapping open water on either side. Watch the wing and listen for three beaks.
 
-Each hit clears the miss streak. Leave three misses in a row and the glider will fall into the water. Pause for about three seconds in the wide view to follow the camera back to a pupil. The last twelve touches, including misses, return in the bird’s training memory. The timing stretches or compresses to fit. The worker’s neuron repeats the pattern before the camera returns to the desk, the wing and the outcome.
+Each hit clears the miss streak. Leave three misses in a row and the glider will fall into the water. Pause for a few seconds in the wide view to follow the camera back to a pupil. The last twelve touches, including misses, return in the bird’s training memory. The timing stretches or compresses to fit. The last pecks play on the office monitor as the worker’s finger moves with them. Follow the click out to the wing and see the result.
 
 Swipe up before the pullback to leave the desk. On a keyboard, Enter or Space clicks and W gets you out of the chair. The page needs WebGL. The shared game, the connection between brains and both endings are fictional. Taps animate the bank and select an authored ending.
 
@@ -28,15 +28,17 @@ Leave the training image untouched and the worker takes their hand off the mouse
 
 ## Full journey
 
-Use [watch](./index.html#watch) for a continuous passage of about 2 minutes 55 seconds. Tap the sea once to enable stereo sound. At 26 seconds the camera enters a pigeon’s eye. The view moves past the optic lobe, along dendrites and into a chemical synapse before opening into the bird’s first-person training. The timing of the outcomes returns in the worker’s cell. The camera draws back from the human brain into the office. The worker waits at the desk for just over three seconds, clicks and sends the view back through the CRT. The glider passes through the final approach, the imagined impact, the hold and a blink back to the desk. The next circuit follows the next bird.
+Use [watch](./index.html#watch) for one continuous passage of about 81 seconds at normal playback speed. Tap the sea once for stereo sound. At about 11 seconds the camera enters a pigeon’s eye. Travel between branches, cross a synapse and see the training key from the bird’s side. As the last pecks land, the edges of the office monitor come into view. The worker’s finger flexes and the click leads back to the wing.
 
-[The final approach](./index.html#final) joins the same passage just before the glider closes on the ship. The blast arrives around 2 minutes 25 seconds into the full journey. The wheel in the flooded hold becomes an eye. The last feeder scene uses that bird’s final recorded outcome. Drag up to move ahead or down to rewind. Tap open water again to pause or resume.
+[The final approach](./index.html#final) joins the same passage before the glider closes on the ship. The imagined impact comes about 65 seconds into the full journey. The wheel in the flooded hold becomes an eye. The last feeder scene uses that bird’s final recorded outcome. Drag up to move ahead or down to rewind. Tap open water again to pause or resume.
+
+After the blink, the hand waits. Tap the monitor to play, tap the physical mouse to follow the next bird, or swipe up to leave the chair.
 
 The default page begins at the desk and waits for your first tap. The [watch link](./index.html#watch) keeps the automatic click even if you change birds. Tap the CRT while seated to play instead. Use [At the glass](./index.html#birds) for manual entry or [Fly alongside](./index.html#loop) to stay beside the aircraft.
 
-## Two brains
+## One gesture, two bodies
 
-[Start at the eye](./index.html#brain) to follow the neural passage without waiting for the approach. The cell and synapse are magnified interpretations. Filmed time, audible pulses, color changes and the connection between the bird and the worker are inventions. The five original training contacts can be changed by the viewer. The worker’s replay uses those outcomes and their intervals compressed into a shorter span.
+[Start at the eye](./index.html#brain) to follow the neural passage without waiting for the approach. The cell and synapse are magnified interpretations. Filmed time, audible pulses, color changes and the connection between the bird and the worker are inventions. The five original training contacts can be changed by the viewer. The worker’s hand carries the learned response into the office.
 
 The office recorder follows the workers’ response counts and flattens as they withdraw. The diagram borrows from the supplied perception, action, and feedback models. Each cell scene replays the active history. A spine changes with the learner’s update. The timings, stimulation, cells and memory transfers are illustrative. The monochrome ship projection is an original animation informed by the ORCON stills.
 
