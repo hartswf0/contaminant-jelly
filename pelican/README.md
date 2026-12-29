@@ -1,12 +1,16 @@
 # Pelican · The Night Shift
 
-[Full journey](./index.html#watch) · [Fly alongside](./index.html#loop) · [At the glass](./index.html#birds) · [Long journey](./index.html#deep) · [Synapse](./index.html#neuron) · [From the monitor to the wing](./index.html#return) · [Enter the memory](./index.html#memory) · [Dual sensorium prompt](./sensorium.md) · [Research](./notes.html) · [Office](./index.html#desk) · [Office walk](./index.html#walk) · [Airframe](./index.html#world) · [Last thought](./index.html#wake)
+[Full journey](./index.html#watch) · [Eye to brain](./index.html#brain) · [Fly alongside](./index.html#loop) · [At the glass](./index.html#birds) · [Long journey](./index.html#deep) · [Synapse](./index.html#neuron) · [From the monitor to the wing](./index.html#return) · [Enter the memory](./index.html#memory) · [Dual sensorium prompt](./sensorium.md) · [Research](./notes.html) · [Office](./index.html#desk) · [Office walk](./index.html#walk) · [Airframe](./index.html#world) · [Last thought](./index.html#wake)
 
 ## Full journey
 
-Open the page or [watch](./index.html#watch) for a continuous 2 minute 42 second passage. Tap the sea once to enable stereo sound. At 26 seconds the camera enters a pigeon’s eye. The worker waits at the desk for 4½ seconds, clicks and sends the view back through the CRT. The glider passes through the final approach, the imagined impact, the hold and a blink back to the desk. The next circuit follows the next bird.
+Open the page or [watch](./index.html#watch) for a continuous 3 minute 22 second passage. Tap the sea once to enable stereo sound. At 26 seconds the camera enters a pigeon’s eye. The view moves past the optic lobe, along dendrites and into a chemical synapse before opening into the bird’s first-person training. The timing of the outcomes returns in the worker’s cell. The camera draws back from the human brain into the office. The worker waits at the desk for 4½ seconds, clicks and sends the view back through the CRT. The glider passes through the final approach, the imagined impact, the hold and a blink back to the desk. The next circuit follows the next bird.
 
 On the default page, choosing a bird takes over the journey. The desk then waits for you. The [watch link](./index.html#watch) keeps the automatic click even if you change birds. Use [At the glass](./index.html#birds) for manual entry or [Fly alongside](./index.html#loop) to stay beside the aircraft.
+
+## Two brains
+
+[Start at the eye](./index.html#brain) to follow the neural passage without waiting for the approach. The cell and synapse are magnified interpretations. Filmed time, audible pulses, color changes and the connection between the bird and the worker are inventions. The five original training contacts can be changed by the viewer. The worker’s replay uses those outcomes and their intervals compressed into a shorter span.
 
 ## Alongside
 

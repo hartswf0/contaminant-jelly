@@ -1,3 +1,4 @@
+import {mind} from './mind.js'
 import * as T from 'three'
 import {soundstage,memoryAt} from './soundstage.js'
 import {track} from './glide.js'
@@ -6,7 +7,9 @@ import {V,pos} from './model.js'
 
 const {smoothstep:S,lerp:L,clamp}=T.MathUtils
 const {PI,sin,cos,exp,min,max,abs,pow}=Math
-const wait=34,back=46,sea=81,impact=97,blink=113,end=131
+const wait=74,back=46,sea=81,impact=97,blink=113,end=171
+// Preserve the original pace of the encounter on either side of both visits.
+const localTime=u=>u<=5?u:u<32?5+(u-5)/9:u<58?u-24:u<74?33.999:u-40
 function buffer(){
  const rt=new T.WebGLRenderTarget(16,16)
  rt.texture.colorSpace=T.SRGBColorSpace
@@ -14,6 +17,7 @@ function buffer(){
 }
 export function crossing(r,c,show,iris,sleep){
  const study=river(r,true),audio=soundstage(),view=buffer(),inside=buffer()
+ const brain=mind(r)
  const test=location.hash==='#test14'
  const automatic=!['#birds','#loop'].includes(location.hash)
  let guided=false,lingering=0,nextBird=0,seeking=false,plates=null
@@ -91,8 +95,8 @@ export function crossing(r,c,show,iris,sleep){
  const monitorTime=u=>56.4+8.6*(u/12)
  function draw(){
    plates=null;picture()
-   const s=chosen===null?-1:elapsed
-   audio.frame({s,t:phase(),id:active,wall,az,plates,seeking,
+   const s=chosen===null?-1:localTime(elapsed)
+   audio.frame({s,journey:chosen===null?-1:elapsed,trace:study.memory.traces[1],t:phase(),id:active,wall,az,plates,seeking,
      memory:s>=5&&s<34?study.memory.read(memoryAt(s)):null,
      waiting:!!mx})
  }
@@ -100,35 +104,61 @@ export function crossing(r,c,show,iris,sleep){
    if(width!==innerWidth||height!==innerHeight)resize()
    hit=null;mx=null
    for(const g of iris.gates)g.gate.visible=false
-   const s=elapsed,air=.9+.74*(clock+offset)
-   const stage=chosen===null?'flight':s<8?'eye':s<wait?'memory':!clicked?'desk':s<back?'monitor':s<sea?'wing':s<impact?'approach':s<blink?'ship':'return'
+   const u=elapsed,s=localTime(u),air=.9+.74*(clock+offset)
+   const stage=chosen===null?'flight':u<7?'eye':u<13?'brain':u<21?'neuron':u<31?'synapse':u<57?'memory':u<65?'replay':u<74?'cortex':!clicked?'desk':s<back?'monitor':s<sea?'wing':s<impact?'approach':s<blink?'ship':'return'
    if(c.dataset.stage!==stage){
      c.dataset.stage=stage
      c.dataset.bird=chosen===null?'':String(active+1)
      c.setAttribute('aria-label',stage==='desk'?(guided?'The hand will click. Tap the mouse to click now.':'Tap the mouse under the hand or press Enter.'):stage==='flight'?'Tap one of the three pigeons or press 1, 2 or 3 when the cover opens.':stage==='memory'?'Tap for grain. Hold and release to take it away.':'Following pigeon '+(active+1)+'. Drag up or down to travel.')
    }
    if(chosen===null){watch(phase(),air);return}
-   if(s<8){
-     if(s>4.68)study.draw(memoryAt(s),wall,null,inside,az*.48)
-     watch(chosen,air+.74*s,null,s)
-   }else if(s<wait){
+   const aspect=width/height
+   const lens=(kind,start,dest=null)=>brain.draw(kind,u-start,aspect,az,study.memory.traces,dest)
+   const into=(kind,start,lo,hi)=>{
+     if(u<=lo)return
+     lens(kind,start,inside);brain.reveal(inside.texture,S(u,lo,hi),aspect)
+   }
+   if(u<8){
+     if(u>4.68)lens('pigeon',5,inside)
+     watch(chosen,air+.74*u,null,u)
+   }else if(u<15){
+     lens('pigeon',5);into('cell',12,12,15)
+   }else if(u<23){
+     lens('cell',12);into('junction',20,20,23)
+   }else if(u<32){
+     lens('junction',20)
+     if(u>29.3){
+       study.draw(memoryAt(s),wall,null,inside,az*.48)
+       brain.reveal(inside.texture,S(u,29.3,32),aspect)
+     }
+   }else if(u<58){
      const m=memoryAt(s)
-     if(m>29)study.draw(56.4,wall,null,view)
+     if(m>29)lens('trace',58,view)
      study.draw(m,wall,m>29?view.texture:null,null,az*.48)
+   }else if(u<64.6){
+     lens('trace',58)
+   }else if(u<74){
+     lens('human',64.6)
+     if(u<67.5){
+       lens('trace',58,inside);brain.reveal(inside.texture,1-S(u,64.6,67.5),aspect)
+     }else if(u>70.4){
+       study.draw(56.4,wall,null,inside,az*.42,0,1-S(u,70.4,74))
+       brain.reveal(inside.texture,-S(u,70.4,73.45),aspect)
+     }
    }else if(s<back||s>=119){
      const restart=s>=119
-     const local=monitorTime(s-(restart?119:wait))
+     const local=monitorTime(s-(restart?119:34))
      if(local>=59.4){
        const reg=S(local,61.1,64.1)
-       if(restart)watch(0,air+.74*s,view,0,false,-1,reg)
-       else watch(37,air+.74*s,view,0,true,-1,reg)
+       if(restart)watch(0,air+.74*u,view,0,false,-1,reg)
+       else watch(37,air+.74*u,view,0,true,-1,reg)
      }
      study.draw(local,wall,local>=59.4?view.texture:null,null,az*.42)
      if(!clicked)mx=study.mouse()
    }else if(s<sea){
-     watch(37+s-back,air+.74*s,null,0,true)
+     watch(37+s-back,air+.74*u,null,0,true)
    }else{
-     watch(72,air+.74*s,null,0,false,s-sea)
+     watch(72,air+.74*u,null,0,false,s-sea)
 
    }
    if(s>blink+.5&&s<blink+8.52){
@@ -145,6 +175,7 @@ export function crossing(r,c,show,iris,sleep){
    }
    return
  }
+ if(location.hash==='#brain'){clock=26;select(0,true);elapsed=3.65}
  const ray=new T.Raycaster()
  const pixel=(v,cam)=>{const p=v.project(cam);return [(p.x+1)*width*.5,(1-p.y)*height*.5]}
  function markers(){
@@ -236,7 +267,7 @@ export function crossing(r,c,show,iris,sleep){
      if(Math.hypot(x-mx[0],(y-mx[1])*.77)<radius)commit()
      return
    }
-   if(chosen!==null&&elapsed>8&&elapsed<wait&&study.memory.write(memoryAt(elapsed),held>.49?-1:1)){
+   if(chosen!==null&&elapsed>32&&elapsed<58&&study.memory.write(memoryAt(localTime(elapsed)),held>.49?-1:1)){
      resume();return
    }
    if(held<.45){paused=was?!paused:false;scrub=0;dirty=true}

@@ -24,12 +24,12 @@ function advance(seconds){
    if(phase!==changed.at(-1))changed.push(phase)
  }
 }
-advance(163)
-assert.deepEqual(changed,['flight','eye','memory','desk','monitor','wing','approach','ship','return','flight'])
+advance(203)
+assert.deepEqual(changed,['flight','eye','brain','neuron','synapse','memory','replay','cortex','desk','monitor','wing','approach','ship','return','flight'])
 advance(26)
 assert.equal(c.dataset.bird,'2')
 const key=k=>onkeydown({key:k,preventDefault(){}})
 key(' ');advance(10);assert.equal(c.dataset.stage,'eye');key(' ')
-advance(155);assert.equal(c.dataset.stage,'flight')
+advance(195);assert.equal(c.dataset.stage,'flight')
 advance(26);assert.equal(c.dataset.bird,'3')
 console.log('Automatic journey, pause and all three selections passed')

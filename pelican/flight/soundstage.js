@@ -71,8 +71,13 @@ export function mix(ctx,bank,report=()=>{}){
    const {s,t,id,wall,plates,memory,waiting,az,seeking}=state
    ear=az*.69
    const flying=s<0
+   const j=state.journey??-1
+   const neural=windowed(j,5.2,8.4,28,32)+windowed(j,54,58,70,74)
+   const bodyClock=j<40?j*1.83:(j-54)*1.12
+   const squeeze=bodyClock-Math.floor(bodyClock)
+   const blood=Math.exp(-((squeeze-.16)**2)*83)+.53*Math.exp(-((squeeze-.42)**2)*97)
    const bay=flying?windowed(t,12,20,46,57):1-ramp(s,2,6)+windowed(s,42,46,55,64)
-   const inside=windowed(s,4,8,29,33),desk=windowed(s,29.7,33.5,40,45)+windowed(s,119,121.4,125.5,130)
+   const inside=windowed(s,4,8,29,33)*(1-neural),desk=windowed(s,29.7,33.5,40,45)*(1-neural)+windowed(s,119,121.4,125.5,130)
    const open=flying?1:1-ramp(s,1,5)+windowed(s,42.5,46,96,97)+ramp(s,127,131)
    const ocean=open*(1-.89*bay),dive=windowed(s,82,96.5,96.62,97)
    const hull=windowed(s,98,109,113.1,116),deep=windowed(s,107,112,113,115)
@@ -80,8 +85,8 @@ export function mix(ctx,bank,report=()=>{}){
    const gust=1+.11*sin(wall*1.175)+.14*sin(wall*.49)
    water(ocean*(.77-.3*dive)+.36*hull,4200-3150*bay-3150*hull)
    wash(.37*ocean+.12*inside+.2*hull,1370-1020*inside)
-   wind((.281*open*(1-.69*bay)+.15*dive+.039*inside+.19*inner+.142*hull)*gust,240+190*ocean+140*dive-124*inner)
-   slip((.037*ocean+.021*bay+.082*dive)*gust,985+400*dive+184*sin(.43*wall))
+   wind((.281*open*(1-.69*bay)+.15*dive+.039*inside+.19*inner+.142*hull+neural*(.109+.237*blood))*gust,240+190*ocean+140*dive-124*inner-97*neural)
+   slip((.037*ocean+.021*bay+.082*dive+neural*(.014+.025*blood))*gust,985+400*dive-530*neural+184*sin(.43*wall))
    flood(1.72*hull,6200-3600*deep)
    breath(.41*bay+.22*inside+.22*inner,2840+1550*inside)
    fan(.063*desk+.047*inside,344+212*inside)
@@ -91,6 +96,24 @@ export function mix(ctx,bank,report=()=>{}){
    const ds=s-prev.s,dt=t-prev.t,delta=wall-prev.wall
    const through=q=>ds>0&&ds<.18&&prev.s>=0&&prev.s<q&&s>=q
    const pass=q=>dt>0&&dt<.18&&prev.t<q&&t>=q
+   const headCross=at=>prev.journey<at&&j>=at&&j-prev.journey<.18
+   if(headCross(17.5))play('dendrite',16.08,.88,.9,.59,-.4,.43,0,1250)
+   if(headCross(24.52)){
+     play('fusion',30.12,.67,.75,.82,.13,.7,0,2650)
+     play('release',49.26,1.41,.52,.66,-.04,.43,.16,1860)
+   }
+   if(headCross(28.1))play('channel',31.01,.69,.64,1.2,.04,.65)
+   if(j>=58&&j<65&&state.trace){
+     const tr=state.trace,first=tr[0].at,duration=Math.max(.01,tr.at(-1).at-first)
+     for(const [i,event] of tr.entries()){
+       const at=58.6+5.94*(event.at-first)/duration
+       if(!headCross(at))continue
+       const pan=.3*Math.cos(.18+i*.785)
+       play('echo',tick[i%7],.19,.75,.84,pan,.61,0,2550)
+       if(event.r>0)play('remember grain',49.32,.52,.53,1.16,pan,.57,.08,2560)
+       else play('remember latch',55.46,.32,.56,.83,pan,.65,.065,1230)
+     }
+   }
    if(waiting&&delta>0){
      const old=deskTime;deskTime+=delta
      const a=old%13.27,b=a+delta
@@ -125,7 +148,7 @@ export function mix(ctx,bank,report=()=>{}){
      if(r>0&&passed(2.2))play('close',55.44,.48,.43,1.3,.15,.5)
    }
    if(through(5.95)||through(47.2))play('settle',13.31,.88,.95,.91,.18,.43)
-   if(through(32.15)||through(120.9))play('sleeve',17.34,.57,1.16,.74,.38,.24)
+   if(headCross(72.3)||through(120.9))play('sleeve',17.34,.57,1.16,.74,.38,.24)
    if(through(34.37))knock(id,-.29,1.07,true)
    if(through(38.11))play('keyboard',41.25,.75,.49,.95,-.58,.6,0,2650)
    if(through(52.6)||flying&&pass(43.6))play('valve',53.06,.84,.86,.91,-.26,.45)

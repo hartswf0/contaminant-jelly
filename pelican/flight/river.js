@@ -73,7 +73,7 @@ export function river(shared=null,interactive=false){
  document.body.classList.add('river')
  c.setAttribute('aria-label','Fly through a memory. Drag up or down to travel. Tap for grain. Hold and release to take it away.')
  const scene=makeScene(),cam=new T.PerspectiveCamera(51,1,.004,70)
- const first=group(scene),second=group(scene,0,0,-22),a=cell(first,false),b=cell(second,true)
+ const first=group(scene),second=group(scene,0,0,-22),a=interactive?null:cell(first,false),b=interactive?null:cell(second,true)
  const room=group(scene,0,0,-12),box=chamber(room)
  let pigeon=bird(0)
  room.add(pigeon.root);pigeon.root.scale.setScalar(.184);pigeon.root.rotation.y=-pi/2
@@ -130,7 +130,7 @@ export function river(shared=null,interactive=false){
     fragmentShader:'uniform sampler2D outlook;uniform vec2 dims;void main(){gl_FragColor=texture2D(outlook,gl_FragCoord.xy/dims);\n#include <colorspace_fragment>\n}'
  }))
  scene.add(door)
- function draw(t,air=t,exit=null,target=null,lookX=0,lookY=0){
+ function draw(t,air=t,exit=null,target=null,lookX=0,lookY=0,wake=0){
    if(shared){yaw=lookX;pitch=lookY}
    door.visible=false
    if(width!==innerWidth||height!==innerHeight)size()
@@ -147,6 +147,11 @@ export function river(shared=null,interactive=false){
      [64,-.646,-.494,-35.25,-.646,-.494,-36.2,46],
      [65,-.646,-.494,-35.67,-.646,-.494,-36.2,46]],t):spline(route,t)
    const eye=cam.position.set(...params.slice(0,3)),look=V(...params.slice(3,6))
+   if(wake>0){
+     // Register the remembered key on the CRT with the previous focal point.
+     eye.lerp(V(-.99,-.39,-34.62),wake)
+     look.lerp(V(-1.161,-.467,-35.66),wake)
+   }
    const stroke=m.approach+(1-m.approach)*(1-S(m.since,.02,.46))
    const seedDip=m.dip*(.78+.22*cos(14*m.since))
    const move=.08*sin(t*2.7)+.055*sin(t*1.41)
@@ -212,7 +217,7 @@ export function river(shared=null,interactive=false){
      }
      pigeon.root.position.x+=S(t,59.32,61.56)*1.71
      const scan=spline([[58,-1.87,.34,-10.44,0,.02,-10.97,56],[59.3,-1.41,.28,-10.66,0,.07,-11.25,57],[60.41,-.65,.24,-10.32,0,0,-12,54],[61.93,.01,.012,-11.34,0,0,-14,56],[62.9,0,0,-12.24,0,0,-19,52],[64,.66,.29,-13.18,.1,.09,-21.89,49],[65,1.19,.66,-13.75,.11,.13,-21.82,49]],t)
-     first.visible=t>59.5&&!exit;first.position.z=-22
+     first.visible=!interactive&&t>59.5&&!exit;first.position.z=-22
      if(exit){
        door.material.uniforms.outlook.value=exit
        door.material.uniforms.dims.value.set(screen.width,screen.height)
