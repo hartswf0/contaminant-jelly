@@ -180,6 +180,8 @@ export function mix(ctx,bank,report=()=>{}){
      play('token',49.24,.29,.76,1.19+.14*rnd(),pan,.32,.087)
    }
    if(kind==='water')play('splash',24.5,.45,.41,1.58,pan,.34,0,1650)
+   if(kind==='turn'){play('link',53.06,.49,.67,.91,pan,.38);play('hinge',54.94,.46,.6,1.02,pan,.21,.13)}
+   if(kind==='plume'){play('break',24.15,2.1,1.31,.59,-.24,.48);play('spray',25.36,2.7,.97,.83,.21,.42,.32)}
    if(kind==='seed'){play('gate',55.16,.4,.62,.93,0);play('ration',49.21,1.67,1.19,.94,0,.43,.07)}
    if(kind==='perch'){
      play('claw',55.435,.16,.48,1.12,-.2,.14)

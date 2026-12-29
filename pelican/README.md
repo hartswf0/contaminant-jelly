@@ -2,9 +2,11 @@
 
 [Start your shift](./index.html)
 
-Tap the moving ship on the desk monitor. Fill five circles. Swipe up to leave the desk at any point before the fifth hit. On a keyboard, Enter or Space clicks and W gets you out of the chair. The page needs WebGL.
+Tap the moving ship on the desk monitor. Five hits or three consecutive misses start the pullback. Keep playing. Tap the ship on any of the three glass screens, then the ship out on the waves. Try tapping open water on either side. Watch the wing and listen for three beaks.
 
-The display, pressure key and three instrument screens share one moving board. The last five touches play back in profile. The next trip through the eye remembers up to twelve taps, including misses. Long intervals compress to fit the memory. You can change the reinforcement during recall. The workplace game and the connection between brains are fiction. The score drives the story, and the outside flight follows an authored path.
+Each hit clears the miss streak. Leave three misses in a row and the glider will fall into the water. Pause for about three seconds in the wide view to follow the camera back to a pupil. The last twelve touches, including misses, return in the bird’s training memory. The timing stretches or compresses to fit. The worker’s neuron repeats the pattern before the camera returns to the desk, the wing and the outcome.
+
+Swipe up before the pullback to leave the desk. On a keyboard, Enter or Space clicks and W gets you out of the chair. The page needs WebGL. The shared game, the connection between brains and both endings are fictional. Taps animate the bank and select an authored ending.
 
 [Full journey](./index.html#watch) · [Eye to brain](./index.html#brain) · [Fly alongside](./index.html#loop) · [At the glass](./index.html#birds) · [Long journey](./index.html#deep) · [Synapse](./index.html#neuron) · [From the monitor to the wing](./index.html#return) · [Enter the memory](./index.html#memory) · [Dual sensorium prompt](./sensorium.md) · [Research](./notes.html) · [Office](./index.html#desk) · [Office walk](./index.html#walk) · [Airframe](./index.html#world) · [Last thought](./index.html#wake)
 
@@ -28,7 +30,7 @@ Leave the training image untouched and the worker takes their hand off the mouse
 
 Use [watch](./index.html#watch) for a continuous 3 minute 22 second passage. Tap the sea once to enable stereo sound. At 26 seconds the camera enters a pigeon’s eye. The view moves past the optic lobe, along dendrites and into a chemical synapse before opening into the bird’s first-person training. The timing of the outcomes returns in the worker’s cell. The camera draws back from the human brain into the office. The worker waits at the desk for 4½ seconds, clicks and sends the view back through the CRT. The glider passes through the final approach, the imagined impact, the hold and a blink back to the desk. The next circuit follows the next bird.
 
-On the default page, choosing a bird takes over the journey. The desk then waits for you. The [watch link](./index.html#watch) keeps the automatic click even if you change birds. Tap the CRT while seated to play instead. Use [At the glass](./index.html#birds) for manual entry or [Fly alongside](./index.html#loop) to stay beside the aircraft.
+The default page begins at the desk and waits for your first tap. The [watch link](./index.html#watch) keeps the automatic click even if you change birds. Tap the CRT while seated to play instead. Use [At the glass](./index.html#birds) for manual entry or [Fly alongside](./index.html#loop) to stay beside the aircraft.
 
 ## Two brains
 

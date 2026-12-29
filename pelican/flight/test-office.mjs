@@ -62,14 +62,40 @@ advance(3.12);expect('desk')
 for(const [x,y,score] of [[248,358,1],[96,421,1],[156,320,2],[139,345,3],[142,378,4],[151,381,5]]){
   tap(x,y);advance(1.04);assert.equal(+c.dataset.score,score)
 }
+function reach(stage,within){
+  while(c.dataset.stage!==stage&&within>0){
+    advance(.16);within-=.16
+  }
+  expect(stage)
+}
 advance(3.04);expect('reward')
+tap(331,401);advance(.48)
+assert.equal(c.dataset.streak,'1')
 advance(5);expect('bay')
-advance(4.16);expect('wing')
-advance(87);expect('flight')
-advance(26);expect('eye')
-assert.equal(c.dataset.bird,'1')
-advance(31);expect('memory')
-advance(38);expect('cortex')
-advance(3.2);expect('desk')
+tap(360,552);advance(.48)
+tap(360,552);advance(.48)
+assert.equal(c.dataset.course,'wide')
+// A new hit during the pullback really changes the ending.
+key('Enter');advance(.48)
+assert.equal(c.dataset.course,'on');assert.equal(c.dataset.score,'6')
+reach('bank',9)
+reach('eye',15)
+reach('brain',6);reach('neuron',6);reach('synapse',8);reach('memory',9)
+reach('replay',19);reach('cortex',8);reach('monitor',9)
+reach('wing',12);reach('approach',30);reach('ship',18);reach('desk',30)
 assert.equal(c.dataset.score,'0')
 console.log('The taps enter the same bird’s memory and the next shift opens.')
+advance(3)
+for(let i=0;i<3;i++){tap(94,424);advance(.67)}
+assert.equal(c.dataset.course,'wide')
+reach('bay',14)
+reach('bank',10)
+advance(4.4)
+tap(351,520);advance(.5)
+assert.equal(c.dataset.streak,'4')
+reach('eye',14);reach('memory',27);reach('wing',44)
+reach('veer',31);reach('splash',19)
+assert(!changed.includes('ship'))
+reach('return',13);reach('desk',9)
+assert.equal(c.dataset.score,'0')
+console.log('A deliberate miss carries through memory, splash, intact ship and next shift.')

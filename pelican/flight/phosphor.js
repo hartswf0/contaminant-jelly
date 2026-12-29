@@ -163,7 +163,9 @@ export function phosphor(){
      c.restore()
    }
    let msg=!shots.length?'TAP SHIP':hits>=5?(g.finish<0?'GOOD WORK':'GOOD BIRD'):age<1.2?(last.hit?'GOOD WORK':'MORE FOCUS'):hits>2?'KEEP GOING':'TAP SHIP'
-   const m=age<1.2&&!last?.hit?red:gold
+   if(g.misses)msg=g.wide?'OFF COURSE':g.misses===2?'MISS  II':'MISS  I'
+   else if(g.finish>2.75)msg=age<.92?'GOOD BIRD':'KEEP TAPPING'
+   const m=g.misses||age<1.2&&!last?.hit?red:gold
    rect(ink,205,651,550,69)
    text(msg,480,700,49,m)
    c.drawImage(veil,0,0)
