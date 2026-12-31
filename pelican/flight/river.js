@@ -268,11 +268,30 @@ export function river(shared=null,interactive=false){
      eye.lerp(V(-.99,-.39,-34.62),wake)
      look.lerp(V(-1.161,-.467,-35.66),wake)
    }
+   const roll=replay?.(active,t)
+   // In a compressed replay, the next strike can come before the bird
+   // finishes feeding. Let the head return before contact. We sample
+   // the recorded movement for the gaze, leaving the bill on the key.
+   let pursuit
+   if(interactive&&roll?.follow>0){
+     let sum=0,peck=0,dip=0,lid=0
+     for(let j=-6;j<=6;j++){
+       const q=memory.read(t+j*.077),w=1+cos(j*pi/7)
+       sum+=w
+       peck+=w*(q.approach+(1-q.approach)*(1-S(q.since,.02,.46)))
+       dip+=w*q.dip*S(q.until,.04,.67)
+       lid+=w*q.open
+     }
+     const v=roll.follow
+     pursuit={peck:peck/sum,dip:dip/sum,v}
+     m.open=L(m.open,lid/sum,v)
+     m.dip*=S(m.until,.04,.67)
+     m.withdraw*=S(m.until,.02,.52)
+   }
    const stroke=m.approach+(1-m.approach)*(1-S(m.since,.02,.46))
    const seedDip=m.dip*(.78+.22*cos(14*m.since))
    const move=.08*sin(t*2.7)+.055*sin(t*1.41)
    const gap=(interactive?1.28:1.65)+move-.53*m.valence+.24*m.withdraw-.24*m.anticipation
-   const roll=replay?.(active,t)
    const x=(roll?(roll.x-.5)*.908*stroke:0)+(.08*sin(t*1.66)+.15*m.withdraw)*(1-stroke)
    const z=L(L(gap,.448,seedDip),-.01*m.contact,interactive?S(stroke,0,1):stroke)
    const y=(roll?(.5-roll.y)*.681*stroke+.033*stroke:0)-.033-.041*cos(3.71*t)*(1-stroke)-.92*seedDip+.09*m.withdraw
@@ -296,13 +315,14 @@ export function river(shared=null,interactive=false){
    if(interactive&&live>0){
      // Let the bill hit the key. The gaze carries only a fraction of
      // the thrust, with slower pursuit of the hopper than the beak.
-     const dip=m.dip
+     const dip=pursuit?L(m.dip,pursuit.dip,pursuit.v):m.dip
+     const gaze=pursuit?L(stroke,pursuit.peck,pursuit.v):stroke
      const steady=V(.52*x-.031,.337+.026*cos(2.3*t)-.496*dip+.03*m.withdraw,
-       -12+1.19+.677*(1-stroke)-.38*dip+.15*(gap-1.35))
+       -12+1.19+.677*(1-gaze)-.38*dip+.15*(gap-1.35))
      const glide=S(feedTime,42,44.6)
      if(feedTime)steady.z=L(steady.z,-12+1.86,glide)
      const side=.046-.07*sin(.83*t)+.034*m.withdraw
-     const pitch=-.308-.301*dip+.064*stroke+.058*m.withdraw
+     const pitch=-.308-.301*dip+.064*gaze+.058*m.withdraw
      const aim=V(.14*x+side,pitch,-1).normalize()
      look.lerp(steady.clone().add(aim),live)
      eye.lerp(steady,live)

@@ -39,10 +39,14 @@ export function shiftGame(study,audio,recordPress=()=>{}){
    const {first,round,rate,events}=roll
    const t=first+(time-12.98)/rate
    const shots=events.filter(a=>a.at<=time)
-   const near=events.find(a=>a.at>=time-.21)||events.at(-1)
    const last=shots.at(-1),misses=last?.misses||0
+   const past=last||events[0],next=events[shots.length]||past
+   const span=next.at-past.at
+   const q=span>0?S((time-past.at)/span,.16,.91):0
    screen.draw({t,ship:course(t,round-1),shots,hits:last?.hits||0,misses,wide:misses>=3,focus:1,round,replaying:true})
-   return {map:screen.map,x:near.x,y:near.y}
+   const start=events[0].at,end=events.at(-1).at
+   const follow=S(time,start-.17,start+.38)*(1-S(time,end-.59,end+.02))
+   return {map:screen.map,x:L(past.x,next.x,q),y:L(past.y,next.y,q),follow}
  }
  function fire(q){
    if(!q||!g||g.ticket||g.withdraw||g.since<.15)return false
