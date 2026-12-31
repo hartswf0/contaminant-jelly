@@ -379,8 +379,13 @@ export function readout(parent,log,hear){
    if(active)focusAge+=dt
    phosphor.uniforms.roll.value=1-S(t-lastSwitch,0,.19)
    if(active&&hold()>=1){if(ch&&!stopped[ch])refuse();else pressed=null}
-   if(active&&change>=0&&t>=change)return next()
-   if(active&&auto&&ch&&now>1.82&&change<0&&now-lastSwitch>.54&&ready()){
+   if(active&&change>=0&&t>=change){
+     const exit=next()
+     if(exit)return exit
+     // The new feed, key, paper and meter must all switch in this frame.
+   }
+   const playing=active&&auto&&ch&&now>1.82&&change<0&&now-lastSwitch>.54&&ready()
+   if(playing){
      const {delay}=log.sense(ch,t)
      if(delay>.18+.067*log.tracks[ch].streak)strike(now)
    }
@@ -399,7 +404,7 @@ export function readout(parent,log,hear){
      if(i)witness[i].forEach((m,n)=>m.color.setHex(log.tracks[i].streak>n?0xffbb43:ch===i&&result==='−1 STAMP'&&now-press<.32&&log.tracks[i].streak===n?0xff3f1e:0x45342c))
    }
    const push=pressed?1:1-S(now-press,.06,.27)
-   const anticipate=auto&&ok&&ch?S(log.sense(ch,now).delay,0,.19+.064*a.streak):0
+   const anticipate=playing&&ok?S(log.sense(ch,now).delay,0,.19+.064*a.streak):0
    const reach=max(push,anticipate,1-S(now-press,.18,.59))
    grip.visible=reach>.004&&active
    if(grip.visible){
