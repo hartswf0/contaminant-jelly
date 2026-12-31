@@ -92,7 +92,7 @@ export function phosphor(){
  function draw(g){
    const {t,shots,hits,ship,focus,hover}=g
    let last=shots.at(-1),age=last?t-last.t:99
-   const key=[hits,last?.t,!!hover,hover?.x,hover?.y,g.round,g.finish>=0,Math.round(focus*10)].join(',')
+   const key=[g.replaying,hits,last?.t,!!hover,hover?.x,hover?.y,g.round,g.finish>=0,Math.round(focus*10)].join(',')
    const f=floor(t*(age<.65?40:20))
    if(f===frame&&key===prev)return
    prev=key;frame=f
@@ -126,10 +126,11 @@ export function phosphor(){
      rect('#a7efd336',-130+k*118+sin(i+t)*17,76+k*26,189-157*k,2)
    }
    c.restore()
-   const spread=15+5*sin(t*3)
+   const call=1-sat((t-(g.lastCue??-10))/.44)
+   const spread=15+5*sin(t*3)+18*call
    for(let a of [-1,1])for(let b of [-1,1]){
      const u=x+a*(191+spread),v=y+b*(84+spread)
-     line(gold,6,u-a*29,v,u,v,u,v-b*23)
+     line(call>.36?paper:gold,6+8*call,u-a*29,v,u,v,u,v-b*23)
    }
    if(hover){
      const u=hover.x*W,v=hover.y*H
@@ -154,7 +155,7 @@ export function phosphor(){
      }
    }
    rect(ink,50,9,860,58)
-   text('SHIFT '+String(g.round).padStart(2,'0'),295,52,39,foam)
+   text((g.replaying?'REPLAY ':'SHIFT ')+String(g.round).padStart(2,'0'),295,52,39,foam)
    for(let i=0;i<5;i++){
      c.save();c.translate(466+59*i,38);c.rotate(.47);c.scale(.73,1)
      const full=i<hits
@@ -165,6 +166,7 @@ export function phosphor(){
    let msg=!shots.length?'TAP SHIP':hits>=5?(g.finish<0?'GOOD WORK':'GOOD BIRD'):age<1.2?(last.hit?'GOOD WORK':'MORE FOCUS'):hits>2?'KEEP GOING':'TAP SHIP'
    if(g.misses)msg=g.wide?'OFF COURSE':g.misses===2?'MISS  II':'MISS  I'
    else if(g.finish>2.75)msg=age<.92?'GOOD BIRD':'KEEP TAPPING'
+   if(g.replaying)msg=!last?'REPLAY':last.hit?'PAID':'WITHHELD'
    const m=g.misses||age<1.2&&!last?.hit?red:gold
    rect(ink,205,651,550,69)
    text(msg,480,700,49,m)

@@ -7,16 +7,19 @@ export function ocean(scene){
  const env=`
  uniform float clockS;
  uniform sampler2D noiseMap;
- const vec3 sun=vec3(-.76,.325,-.56);
+ const vec3 sun=normalize(vec3(-.76,.325,-.56));
  vec3 sky(vec3 d){
  float h=max(0.,d.y);
- vec3 a=mix(vec3(.98,.846,.666),vec3(.29,.56,.74),smoothstep(-.03,.45,pow(h,.76)));
+ vec3 a=mix(vec3(.951,.809,.683),vec3(.27,.546,.72),smoothstep(-.02,.44,pow(h,.76)));
  a=mix(a,vec3(.08,.25,.41),smoothstep(.25,1.,h));
- vec2 q=d.xz/(h+.048)*.09+clockS*.00045;
- float haze=texture2D(noiseMap,q*.062).x*.55+texture2D(noiseMap,q*.12).y*.26+texture2D(noiseMap,q*.32).x*.13+texture2D(noiseMap,q*.79).z*.06;
+ vec2 q=d.xz/(h+.072)*.083+clockS*vec2(.00065,.00038);
+ vec4 low=texture2D(noiseMap,q*.062);
+ q+=(low.yz-.5)*.047;
+ float haze=low.x*.5+texture2D(noiseMap,q*.145).y*.27+texture2D(noiseMap,q*.32).x*.15+texture2D(noiseMap,q*.79).z*.08;
  float s=max(0.,dot(d,sun));
- a=mix(a,vec3(.98,.963,.87),smoothstep(.42,.72,haze)*smoothstep(0.,.19,h)*.79);
- return a+vec3(1.,.67,.32)*(.24*pow(s,9.)+.5*pow(s,150.)+1.5*smoothstep(.99968,.99986,s));}
+ vec3 vapor=mix(vec3(.75,.679,.635),vec3(.998,.961,.857),smoothstep(.37,.65,haze));
+ a=mix(a,vapor,smoothstep(.355,.69,haze)*smoothstep(0.,.115,h)*.77);
+ return a+vec3(1.,.665,.304)*(.212*pow(s,9.)+.295*pow(s,150.)+1.5*smoothstep(.99973,.99993,s));}
  `
  // The palette is authored in display space. Decode it once so direct
  // projection and the sRGB render target in the clerk's monitor agree.
@@ -54,29 +57,41 @@ export function ocean(scene){
  vec4 A=texture2D(noiseMap,(u+vec2(t*.87,t*1.8))*.024);
  vec4 B=texture2D(noiseMap,(u*vec2(1.,2.6)-t*1.21)*.0073);
  vec4 C=texture2D(noiseMap,(u-vec2(t,-t)*2.)*.00213);
- vec2 b=(A.rg-.5)*.196+(B.rg-.5)*.164+(C.rb-.5)*.087;
- vec3 N=normalize(vec3(b.x-slope.x,1.,b.y-slope.y));
+ // Cross-swell and capillary ripples only perturb the reflection. Keep
+ // the three displacement waves in sync with the spray and ship.
+ vec4 D=texture2D(noiseMap,(vec2(u.x-u.y,u.y+u.x)-vec2(t*.52,t))*.00034);
+ float farSea=smoothstep(218.,610.,d);
+ vec2 b=(A.rg-.5)*.096+(B.rg-.5)*.141+(C.rb-.5)*.136+(D.xy-.5)*.203;
+ b-=slope*(1.-.84*farSea+.38*(D.a-.5));
+ vec3 N=normalize(vec3(b.x,1.,b.y));
  vec3 reflected=reflect(-v,N);
- float glitter=pow(max(0.,dot(normalize(v+sun),N)),165.);
+ float glitter=pow(max(0.,dot(normalize(v+sun),N)),158.);
  float face=clamp(dot(v,N),0.,1.);
  float rim=pow(1.-face,3.);
- float shade=.44+.45*dot(N,sun)+.09*pt.y;
- vec3 col=mix(vec3(.016,.112,.161),vec3(.073,.429,.484),clamp(shade,0.,1.));
- col=mix(col,vec3(.64,.815,.85),rim*.67)+vec3(1.,.854,.639)*glitter*.83;
+ float height=pt.y+44.;
+ float shade=.132+.38*dot(N,sun)+(.123-.10*farSea)*height+.166*(D.b-.5);
+ vec3 col=mix(vec3(.012,.083,.142),vec3(.077,.392,.433),clamp(shade,0.,1.));
+ vec3 skyTint=mix(vec3(.67,.795,.827),vec3(.29,.534,.675),smoothstep(.03,.95,reflected.y));
+ col=mix(col,skyTint,rim*.68)+vec3(1.,.817,.56)*glitter*.709;
  float wake=0.;
  if(x<55.&&z<120.){
- float n=C.z*.6+B.b*.25+A.b*.15;
+ float n=C.z*.49+B.b*.22+A.b*.08+D.z*.21;
  float w=min(7.,.31*behind)+.163*behind;
- float crest=abs(z-w+(n-.5)*min(24.,behind*.21));
- wake=(1.-smoothstep(.4,3.+behind*.034,crest))*(.54+.95*n);
- wake+=smoothstep(36.,61.,-x)*(1.-smoothstep(0.,6.+behind*.045,z))*(n+.23);
+ float streak=z-w+(n-.5)*min(24.,behind*.25);
+ float width=1.32+behind*.021;
+ float ridge=1.-smoothstep(.1,width,abs(streak));
+ float froth=1.-smoothstep(0.,2.7*width,abs(streak+.74*width));
+ float bubbles=smoothstep(.32,.74,.45*C.a+.34*B.a+.21*A.a);
+ wake=.625*ridge+froth*(.16+.61*bubbles);
+ wake+=smoothstep(37.,58.,-x)*(1.-smoothstep(0.,6.+behind*.045,z))*(.24+.59*n+.56*bubbles);
  wake*=smoothstep(0.,5.,behind)*(1.-smoothstep(95.,330.,behind));
- float seam=abs(z-min(7.3,.33*behind));
+ float seam=abs(z-min(7.32,.39*behind)+(n-.5)*2.5);
  float nearShip=(1.-smoothstep(48.,54.,abs(x)));
- wake+=nearShip*(1.-smoothstep(.15,1.95,seam))*(n+.56);
- col*=1.-.61*nearShip*(1.-smoothstep(7.,16.+n*5.,z));}
- float white=smoothstep(.98,1.53,pt.y)*smoothstep(.36,.75,B.z);
- col=mix(col,vec3(.94,.99,.96),clamp(wake*(.38+.85*A.a)+white*.58,0.,.98));
+ wake+=nearShip*(1.-smoothstep(.08,1.63+bubbles,seam))*(.51+n+.38*bubbles);
+ col*=1.-.65*nearShip*(1.-smoothstep(7.,15.+n*6.,z));
+ col=mix(col,vec3(.16,.49,.507),.34*froth*smoothstep(0.,9.,behind)*(1.-smoothstep(90.,280.,behind)));}
+ float white=smoothstep(.94,1.36,height)*smoothstep(.41,.78,B.z*.48+C.a*.52);
+ col=mix(col,vec3(.905,.978,.952),clamp(wake*(.36+.52*A.a+.27*B.a)+white*.39,0.,.98));
  if(after>=0. && after<5.){
    vec2 patchUV=inside.xz-vec2(15.,-9.);
    float dist=length(patchUV);

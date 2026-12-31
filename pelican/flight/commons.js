@@ -43,7 +43,7 @@ export function commons(module,bank,home,hear,log=ledger()){
  let escape=false,pending=-1,pace=0,depart=0
  const sky=sortie(hear)
  const keys=new Set(),touches=new Map()
- const clear=()=>{sky.clear();keys.clear();touches.clear();goal=turn=null}
+ const clear=()=>{station.cancel();sky.clear();keys.clear();touches.clear();goal=turn=null}
  const blocked=(x,z)=>abs(x)>5.65||z<-.65||z>7.82||walls.some(([a,b,d,e])=>x>a-.205&&x<b+.205&&z>d-.205&&z<e+.205)
  function direct(x,z,u,v){
    const n=Math.ceil(hypot(u-x,v-z)/.065)
@@ -68,7 +68,9 @@ export function commons(module,bank,home,hear,log=ledger()){
    clear();goal={route,id,enter}
  }
  function reset(home){
-   clear();pending=-1;root.visible=false
+   clear();station.reset();pending=-1;root.visible=false
+   up=amount=visit=ending=depart=0;stage='seat';standing=escape=false
+   Object.assign(p,{x:0,z:1.18,yaw:0,tilt:-.09})
    birds.splice(0,3,home,...[1,2,0].filter(i=>i!==home))
    for(let i of [1,2]){
      refused[i]=false;processed[i]=time;due[i]=i===1?.4:1.1
@@ -189,6 +191,8 @@ export function commons(module,bank,home,hear,log=ledger()){
      if(depart>=2){stage='walk';ending=depart=0;turnTo(PI)}
    }
    for(let i=1;i<=2;i++){
+     const track=log.tracks[i]
+     track.age+=dt;track.waiting=due[i]<.25;track.pass=refused[i]
      if(refused[i])continue
      due[i]-=dt
      if(due[i]<=0){
@@ -196,10 +200,8 @@ export function commons(module,bank,home,hear,log=ledger()){
        history[i].history.push(e);if(history[i].history.length>42)history[i].history.shift()
        history[i].count++
        log.note(i,time);processed[i]=time
-       due[i]=(i===1?.85:1.19)*(e.r<0?1.36:.88)
-       const track=log.tracks[i]
-       if(track.boost){due[i]*=.58;track.boost--}
-       if(stage==='readout'&&station.channel===i)hear('tick',0,.68)
+       due[i]+=log.interval(i)
+       if(stage==='readout'&&station.channel===i)hear(i===1?'tick':'double',i===1?-.27:.28,.82)
        if(stage==='walk'||stage==='rise'||stage==='visit'&&(visit<2.7||visit>42)){
          const d=where(i)-p.x,z=5.35-p.z
          hear('tick',clamp((-d*cos(p.yaw)+z*sin(p.yaw))/max(1,hypot(d,z)),-.95,.95),1/max(1,hypot(d,z)))
@@ -207,9 +209,11 @@ export function commons(module,bank,home,hear,log=ledger()){
      }
      jobs[i]=Math.max(0,Math.floor(time*1.19)-history[i].count)
    }
-   station.tick(time,refused,amount>0)
+   const act=station.tick(time,refused,stage==='readout',dt)
+   if(act===3){clear();stage='walk';go(3)}
+   if(act===5){clear();stage='handoff'}
    building.update(time,true,refused,jobs,history,true)
-   crew.update(time,stage!=='readout',refused,p,processed.map(v=>time-v))
+   crew.update(time,stage!=='readout',refused,p,processed.map(v=>time-v),log.tracks)
  }
  
  function lift(cam,hand){
@@ -295,8 +299,12 @@ export function commons(module,bank,home,hear,log=ledger()){
  }
  function key(k,down){
    if(stage==='ending'&&(k!=='h'&&k!=='escape'||sky.s.recall>=0)){sky.key(k,down);return}
-   if(!down){keys.delete(k);return}
+   if(!down){
+     if(stage==='readout'&&k===' ')station.release('key')
+     keys.delete(k);return
+   }
    if(stage==='readout'){
+     if(k===' '){station.begin('key');return}
      operate(({'1':'ch0','2':'ch1','3':'ch2',arrowleft:'prev',arrowright:'next',escape:'exit',h:'exit',arrowdown:'exit',' ':'pay',e:'visit',n:'card0',enter:station.detail?'exit':'monitor'})[k]);return
    }
    if(k==='4'){
@@ -317,11 +325,18 @@ export function commons(module,bank,home,hear,log=ledger()){
    if(stage==='ending'){sky.pointer(e,type,sky.pick||(()=>-1),()=>escape=true,(i,t,good)=>bank[birds[i]].write(memoryTime(t),good?1:-1));return}
    const id=e.pointerId,x=e.clientX,y=e.clientY
    if(type==='down'){
-     touches.set(id,{x,y,ox:x,oy:y,moved:false,at:time,pad:x<innerWidth*.42&&y>innerHeight*.58,stamp:performance.now()});return
+     const pay=stage==='readout'&&station.pick(x,y,cam)==='pay'
+     if(pay)station.begin(id)
+     touches.set(id,{pay,x,y,ox:x,oy:y,moved:false,at:time,pad:x<innerWidth*.42&&y>innerHeight*.58,stamp:performance.now()});return
    }
    const f=touches.get(id);if(!f)return
    if(type==='up'){
      touches.delete(id)
+     if(f.pay){
+       station.release(id,f.moved)
+       if(y-f.oy>48&&y-f.oy>abs(x-f.ox))operate('exit')
+       return
+     }
      if(stage==='readout'){
        if(!f.moved){
          const hit=station.pick(x,y,cam)
@@ -337,6 +352,7 @@ export function commons(module,bank,home,hear,log=ledger()){
      return
    }
    if(hypot(x-f.ox,y-f.oy)>8)f.moved=true
+   if(f.pay&&f.moved)station.release(id,true)
    if(stage==='walk'&&f.moved){
      goal=turn=null
      if(!f.pad){

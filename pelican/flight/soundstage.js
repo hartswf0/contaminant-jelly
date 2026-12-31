@@ -187,6 +187,27 @@ export function mix(ctx,bank,report=()=>{}){
  function hush(pause){master.gain.setTargetAtTime(pause?0:.89,ctx.currentTime,.043)}
  function physical(kind,pan=0,gain=1){
    n=ctx.currentTime
+   if(kind==='double'){
+     play('second desk',34.243,.137,.63,1.23,pan,.31)
+     play('key up',34.463,.128,.41,1.3,pan,.28,.073)
+   }
+   if(kind==='reject'){
+     play('return',53.031,.38,.63,.74,pan,.21,0,2600)
+     play('spring',55.402,.24,.62,.69,pan,.24,.092)
+   }
+   if(kind==='switch'){
+     play('switch',34.257,.178,.67,.84,pan)
+     play('relay',55.433,.216,.52,.81,pan,.28,.062)
+   }
+   if(kind==='print'){
+     play('spool',53.086,.47,.66,.72,pan,.31,.23)
+     for(let i=0;i<11;i++)play('advance',55.412,.117,.27+.036*(i%3),1.1+.18*sin(i*.44),pan,.17,.46+.128*i)
+     play('latch',53.079,.28,.81,.75,pan,.32,2)
+   }
+   if(kind==='shift'){
+     play('carriage',55.128,.54,.77,.79,-.26,.42,.08)
+     play('latch',53.083,.57,.91,.63,.14,.46,.47)
+   }
    if(kind==='beak')knock(0,pan,.83,false)
    if(kind==='paid'){
      play('chit',55.433,.184,.37,1.55,pan,.29)

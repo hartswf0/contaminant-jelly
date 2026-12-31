@@ -23,6 +23,7 @@ function buffer(){
 export function crossing(r,c,show,iris,sleep){
  const study=river(r,true),audio=soundstage(),view=buffer(),inside=buffer()
  const records=ledger()
+ let projection=location.hash==='#night',assistantTap=0
  const recordPress=()=>records.note(0,records.time||0)
  const brain=mind(r),game=shiftGame(study,audio,recordPress)
  study.setReplay(game.replay)
@@ -43,8 +44,9 @@ export function crossing(r,c,show,iris,sleep){
  let arrived=false,released=false
  function fresh(){
    roundTrip=spared=false;bay=null;mx=drag=null
-   select(active);elapsed=wait;game.begin(active);resume()
+   select(active);elapsed=wait;game.begin(active,0,[],true);resume()
  }
+ const renderLock=typeof location.search==='string'&&new URLSearchParams(location.search).get('quality')==='print'
  const test=location.hash==='#test14'
  const automatic=!['#birds','#loop'].includes(location.hash)
  let guided=false,lingering=0,nextBird=0,seeking=false,plates=null
@@ -68,6 +70,27 @@ export function crossing(r,c,show,iris,sleep){
    const still=returning?1-S(t,37,39):S(entry,0,3)
    show({age,k,time:air,bird:id,clock:spared?min(a,7.699):a,still},({scene,plane,boat,cells,cam,aspect,air:body})=>{
      const g=game.g,roll=game.rolls[id]
+     // Enamel reflectors repeat the contact colour from the three keys.
+     // Their response is short enough to keep distinct taps separate.
+     if(!body.reflectors){
+       const spots=body.reflectors=[]
+       const geom=new T.SphereGeometry(1,14,10)
+       for(const side of [-1,1]){
+         const m=new T.Mesh(geom,new T.MeshBasicMaterial({color:0xffcd63}))
+         m.position.set(-.24,.113,side*2.221);m.scale.set(.089,.041,.045)
+         plane.add(m);spots.push(m)
+       }
+     }
+     for(const [n,m] of body.reflectors.entries()){
+       const good=!g?.turn
+       const t=g?g.since-(good?.078:.012):1
+       const signal=S(t,0,.079)*(1-S(t,.135,.51))
+       m.visible=!!g&&signal>.005&&(good||n===(g.turn<0?0:1))
+       if(m.visible){
+         m.material.color.setHex(good?0xffe985:0xe4512b)
+         m.scale.set(.094,.042,.062).multiplyScalar(signal*1.75)
+       }
+     }
      const linked=g||roundTrip&&entry>=0&&fall<0&&elapsed<8
      const tilt=g?g.bank:(roundTrip?roll.bank*(1-S(elapsed,0,3)):0)
      if(tilt){
@@ -127,7 +150,9 @@ export function crossing(r,c,show,iris,sleep){
      const outside=g?1-S(t,10.2,20.7):0
      if(outside){
        // The horizon stays level while the far wing swings under it.
-       const chase=V(.761,.45,.607).normalize().multiplyScalar(L(5.72,10.45,mobile))
+       const closure=S(g.finish,17.4,30.8),wind=.5-.5*cos(.87*g.t)
+       const chase=V(.761,.47-.05*closure+.011*wind,.607).normalize()
+         .multiplyScalar(L(6.19,11.38,mobile)*(1-.122*closure))
        const follow=plane.position.clone()
        from.lerp(follow.clone().add(chase),outside)
        focus.lerp(follow.clone().add(V(-.26,.43,.04)),outside)
@@ -135,12 +160,12 @@ export function crossing(r,c,show,iris,sleep){
        // the vessel from the point when the three screens begin to close.
        const framing=1-S(t,14.5,20.5)
        const sight=from.clone().sub(focus),azimuth=Math.atan2(sight.z,sight.x)
-       sight.applyAxisAngle(V(0,1,0),(azimuth-.681)*framing)
+       sight.applyAxisAngle(V(0,1,0),(azimuth-(.666-.1*mobile-.035*closure))*framing)
        from.copy(focus).add(sight)
        const drift=g.lane*outside
        plane.position.add(V(.74,-.07,-.57).multiplyScalar(drift))
        plane.position.add(V(.13,-.55,-.24).multiplyScalar(Math.abs(drift)))
-       plane.rotation.z+=outside*.086*g.contact
+       plane.rotation.z+=outside*(.086*g.contact+.019*wind)
        plane.updateMatrixWorld(true)
      }
      cam.near=clamp(dist*.003,.00085,.04)
@@ -272,11 +297,11 @@ export function crossing(r,c,show,iris,sleep){
    const stage=vis?v<3.5?'meet':v<12.8?'worker-neuron':v<20?'synapse':v<37.1?'worker-memory':'withdraw':end?s.rest?'perch':s.flare>.05?'landing':floor.ending<7?'freedom':'flight':floor.stage
    if(c.dataset.stage!==stage){
      c.dataset.stage=stage;c.dataset.bird=String(1+(vis?id:active))
-     c.setAttribute('aria-label',stage==='readout'?'Readout. Tap a name to monitor, PAY to reward, VISIT to walk over. Tap paper or screen to inspect. Swipe down to leave.':end?'Drag to fly. Tap to flap. Hold still to return to the office. On deck tap a pigeon or the grain to remember.':vis?'Inside '+(floor.target===1?'Hana':'Jules')+'. Leave the key alone to refuse.':'Drag to look and hold to walk. Tap Hana or Jules or press 2 or 3. Press 4 for Readout or 1 to return.')
+     c.setAttribute('aria-label',stage==='readout'?'Readout. Tap PAY on gold three times per worker or hold PAY to stop each desk. Tap VISIT to walk over. Tap paper or screen to inspect. Swipe down to leave.':end?'Drag to fly. Tap to flap. Hold still to return to the office. On deck tap a pigeon or the grain to remember.':vis?'Inside '+(floor.target===1?'Hana':'Jules')+'. Leave the key alone to refuse.':'Drag to look and hold to walk. Tap Hana or Jules or press 2 or 3. Press 4 for Readout or 1 to return.')
    }
    if(stage==='readout'){
      const a=floor.station
-     Object.assign(c.dataset,{channel:a.channel+1,responses:a.track.count,paid:a.track.paid,detail:a.detail})
+     Object.assign(c.dataset,{lamp:a.lamp?'on':'off',stamps:records.tracks.slice(1).map(d=>d.streak).join(''),take:a.takeTime.toFixed(2),channel:a.channel+1,responses:a.track.count,paid:a.track.paid,detail:a.detail})
    }
    c.dataset.hands=floor.refused.map(v=>v?'0':'1').join('')
    if(end&&(!deck||v<4||v>41.35))openSea(view)
@@ -284,7 +309,18 @@ export function crossing(r,c,show,iris,sleep){
    const ratio=width/height
    const room=()=>{
      if(end&&floor.ending>=8&&floor.depart<=0)brain.reveal(view.texture,-1,ratio)
-     else {study.select(active);study.draw(56.4,wall)}
+     else {
+       study.select(active)
+       const t=floor.station.takeTime
+       if(t>=0){
+         floor.root.visible=false
+         const shot=game.preview(active,S(t,.18,3.87),floor.station.aspect(width/height))
+         study.play(shot,game.map,view,null,inside)
+         floor.root.visible=true
+         floor.station.take(inside.texture)
+       }
+       study.draw(56.4,wall)
+     }
    }
    if(!vis){room();return}
    const lens=(mode,t,rt=null)=>brain.draw(mode,t,ratio,0,study.memories[id].traces,rt)
@@ -327,10 +363,10 @@ export function crossing(r,c,show,iris,sleep){
    hit=null;mx=null
    for(const g of iris.gates)g.gate.visible=false
    if(game.g){
-     const g=game.g,stage=g.sweep>1?'bank':g.finish>7?'bay':g.finish>=0?'reward':g.focus>.55?'peck':g.shots.length?'focus':'desk'
+     const g=game.g,stage=g.ticket?'receipt':g.sweep>1?'bank':g.finish>7?'bay':g.finish>=0?'reward':g.focus>.55?'peck':g.shots.length?'focus':'desk'
      if(c.dataset.stage!==stage){
        c.dataset.stage=stage;c.dataset.bird=String(active+1)
-       c.setAttribute('aria-label',g.finish<0?'Tap the moving ship. Swipe up to leave the desk.':'Tap any displayed ship or the vessel at sea. Miss three times to break course. Pause to remember.')
+       c.setAttribute('aria-label',g.ticket?'Your shift record. Tap the paper to walk to Readout. Tap elsewhere for another shift.':g.finish<0?'Tap the moving ship. Swipe up to leave the desk.':'Tap any displayed ship or the vessel at sea. Miss three times to break course. Pause to remember.')
      }
      c.dataset.score=String(g.hits)
      c.dataset.streak=String(g.misses)
@@ -450,7 +486,7 @@ export function crossing(r,c,show,iris,sleep){
    }
    return
  }
- if(location.hash==='#readout'){clock=26;select(0,false);elapsed=wait;draw();stand();floor.read()}
+ if(location.hash==='#readout'||location.hash==='#night'){clock=26;select(0,false);elapsed=wait;draw();stand();floor.read()}
  if(location.hash==='#fly'){clock=26;select(0,false);elapsed=wait;draw();stand();floor.fly()}
  if(intro){clock=26;select(0,false);elapsed=wait;game.begin(0)}
  if(location.hash==='#final'){clock=26;select(0,true);elapsed=117;clicked=true}
@@ -497,7 +533,7 @@ export function crossing(r,c,show,iris,sleep){
      arrived=true;elapsed=162;clicked=false;scrub=0;return
    }
    if(!released&&u>wait&&elapsed>wait)clicked=true
-   if(roundTrip&&u>=(spared?155:161.55)){fresh();return}
+   if(roundTrip&&u>=(spared?155:161.55)){projection=false;fresh();return}
    if(roundTrip&&u<0){elapsed=0;return}
    if(roundTrip&&u>=137&&elapsed<137&&spared)audio.physical('plume')
    if(roundTrip&&u>=wait&&!clicked){clicked=true;audio.mouse()}
@@ -521,11 +557,19 @@ export function crossing(r,c,show,iris,sleep){
  }
  function tickGame(dt){
    wall+=dt
+   if(projection){
+     const g=game.g,times=g.cues
+     if(g.t>=times[assistantTap]){
+       const miss=assistantTap===2||assistantTap===9
+       game.fire(miss?{x:.81,y:.26}:g.ship)
+       assistantTap++
+     }
+   }
    const result=game.step(dt)
    if(!result)return
    const g=game.g
    drag=null;game.stop();resume()
-   if(result==='stand'){mx=[0,0];stand()}
+   if(result==='stand'||result==='report'){mx=[0,0];stand();if(result==='report'){floor.station.command('ch0');floor.key('4',true)}}
    else {
      roundTrip=true;spared=g.wide;bay=null;offset+=g.t
      chosen=26;elapsed=0;clicked=false;mx=null
@@ -535,7 +579,7 @@ export function crossing(r,c,show,iris,sleep){
  // Require sustained pressure before changing resolution. Long background
  // stalls and capped frame deltas must not permanently lower the quality.
  function budget(ms){
-   if(!last||paused||ms-last<=0||ms-last>=85||test)return
+   if(renderLock||!last||paused||ms-last<=0||ms-last>=85||test)return
    frameCost+=.073*(ms-last-frameCost)
    if(++samples<38)return
    samples=0
@@ -555,7 +599,12 @@ export function crossing(r,c,show,iris,sleep){
      }
      if(walking()){
        wall+=dt;floor.tick(dt)
-       if(!walking())study.select(active)
+       if(floor.stage==='handoff'){
+         const beats=records.echo()
+         projection=floor.station.auto;assistantTap=0
+         floor.clear();floor.station.reset();floor.root.visible=false;spare=floor
+         floor=null;study.setFloor(null);game.begin(active,0,beats);drag=null;az=0;resume()
+       }else if(!walking())study.select(active)
        draw();requestAnimationFrame(advance);return
      }
      const k=1-exp(-dt*9.5)
@@ -624,7 +673,7 @@ export function crossing(r,c,show,iris,sleep){
  const touchRay=new T.Raycaster()
  function aim(x,y){
    const g=game.g
-   if(!g)return null
+   if(!g||g.ticket)return null
    if(g.finish<8.48){
      const uv=study.gameHit(x,y)
      if(uv)return uv
@@ -650,6 +699,7 @@ export function crossing(r,c,show,iris,sleep){
    return {x:x<width*.5?.103:.897,y:y<height*.5?.21:.79}
  }
  c.onpointerdown=e=>{
+   if(projection&&!started){start();return}
    if(walking()){start();c.setPointerCapture(e.pointerId);floor.pointer(e,'down');return}
    if(drag)return
    lean=0
@@ -660,7 +710,7 @@ export function crossing(r,c,show,iris,sleep){
    if(walking()){floor.pointer(e,'move');return}
    if(game.g){
      const g=game.g
-     if(g.finish<0&&drag&&drag.y-e.clientY>max(56,height*.15)){g.withdraw=true;return}
+     if(!g.ticket&&g.finish<0&&drag&&drag.y-e.clientY>max(56,height*.15)){projection=false;g.withdraw=true;return}
      if(e.pointerType==='mouse'||drag)g.hover=aim(e.clientX,e.clientY)
      c.style.cursor=g.hover?'crosshair':'default'
      return
@@ -686,7 +736,9 @@ export function crossing(r,c,show,iris,sleep){
    if(drag?.id!==e.pointerId)return
    if(game.g){
      const g=game.g,q=aim(e.clientX,e.clientY)
-     if(q)game.fire(q)
+     if(g.ticket){
+       if(!g.ticket.action&&g.ticket.age>2.16)g.ticket.action=study.paperHit(e.clientX,e.clientY)?'readout':'desk'
+     }else if(q){projection=false;game.fire(q)}
      else if(g.finish<0){
        const m=study.mouse()
        if(g.focus===0&&Math.hypot(e.clientX-m[0],e.clientY-m[1])<52)game.fire(g.ship)
@@ -703,7 +755,13 @@ export function crossing(r,c,show,iris,sleep){
  onkeydown=e=>{
    const k=e.key.toLowerCase()
    if(game.g){
+     projection=false
      if(e.repeat)return
+     if(game.g.ticket){
+       start()
+       if(!game.g.ticket.action)game.g.ticket.action=k==='4'?'readout':'desk'
+       return
+     }
      if(game.g.finish<0&&k==='4'){
        start();game.stop();mx=[0,0];stand();floor.key('4',true);return
      }

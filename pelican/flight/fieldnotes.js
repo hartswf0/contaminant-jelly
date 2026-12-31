@@ -158,7 +158,7 @@ const entries=[
  ['When the light goes out', 'The click silences a bell. Does the worker click more often next time? Now let the same click cost a point.', 'Count what happens next.'],
  ['What stays after the pulse?', 'A cue leaves a fading trace. Deliver grain late and less of that trace remains to receive credit.', 'What happens if the grain is late?'],
  ['Who chose the goal?', 'The queue grows. A hand reaches for the mouse. The queue shrinks. Now the worker leaves the chair.', 'Who decided to clear the queue?'],
- ['What changes after a click?', 'On this machine, PAY marks the last click in red. The next three waits shorten. Watch the steps draw closer.', 'This pace is scripted for the shift.'],
+ ['What changes after a click?', 'Tap PAY on gold. Each stamp pulls the next steps closer. When both desks have three, listen at your own mouse.', 'Can you hear your own six taps?'],
  ['Where does the grain go?', 'The brass key remembers five outcomes. Listen for the same pauses between the clicks at the desk.', 'Visit the worker. Leave the key alone.'],
  ['What crosses the gap?', 'Start at the eye. Follow a peck to the feeder. At the desk that same interval passes between a click and a latch.', 'A shared rhythm. Two bodies.']
 ]

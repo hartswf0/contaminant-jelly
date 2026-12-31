@@ -6,16 +6,27 @@ const {smoothstep:S,lerp:L}=T.MathUtils
 export function shiftGame(study,audio,recordPress=()=>{}){
  const screen=phosphor()
  const rolls=[null,null,null]
- let round=0,g=null,pending=null
+ let round=0,g=null,pending=null,returnSlip=null
  function course(t,n){
    return {x:.5+.192*sin(t*.68+n*2.13)+.027*sin(t*1.33),y:.49+.128*sin(t*.91+.29+n*1.45)+.029*cos(1.77*t)}
  }
- function begin(id,zoom=0){
-   g={t:0,round:++round,id,ship:course(0,round-1),shots:[],hits:0,focus:0,hover:null,finish:-1,
+ function begin(id,zoom=0,beats=[],arrive=false){
+   const end=beats.at(-1)||0
+   const cues=beats.length===6?[...beats,...[.85,2.64,4.34,6.75,9.37,12.91,13.83].map(s=>end+s)]:[]
+   g={t:0,total:0,ticket:arrive?returnSlip:null,cues,nextCue:0,lastCue:-10,round:++round,id,ship:course(0,round-1),shots:[],hits:0,focus:0,hover:null,finish:-1,
       since:99,misses:0,wide:false,sweep:0,bank:0,lane:0,zoom,withdraw:false,door:0,open:0,reveal:0,contact:0,x:.5,y:.5}
-   pending=null
+   pending=null;returnSlip=null
+ }
+ // Prepare the next desk inside its live CRT without starting a second clock.
+ function preview(id,approach,aspect){
+   const shot={id,aspect,round:round+1,t:0,hits:0,shots:[],since:99,contact:0,misses:0,focus:0,finish:-1,zoom:0,ship:course(0,round),approach,x:.5,y:.5}
+   screen.draw(shot)
+   return shot
  }
  function record(){
+   if(g.cues.length){
+     returnSlip={age:0,leave:0,action:'',total:g.total,shots:g.shots.slice(),round:g.round,hits:g.hits,wide:g.wide}
+   }
    const a=g.shots.slice(-12),first=a[0].t,span=a.at(-1).t-first
    const rate=13.65/max(span,.01)
    const events=a.map(e=>({...e,at:12.98+(e.t-first)*rate,r:e.hit?1:-1}))
@@ -30,14 +41,15 @@ export function shiftGame(study,audio,recordPress=()=>{}){
    const shots=events.filter(a=>a.at<=time)
    const near=events.find(a=>a.at>=time-.21)||events.at(-1)
    const last=shots.at(-1),misses=last?.misses||0
-   screen.draw({t,ship:course(t,round-1),shots,hits:last?.hits||0,misses,wide:misses>=3,focus:1,round})
+   screen.draw({t,ship:course(t,round-1),shots,hits:last?.hits||0,misses,wide:misses>=3,focus:1,round,replaying:true})
    return {map:screen.map,x:near.x,y:near.y}
  }
  function fire(q){
-   if(!q||!g||g.withdraw||g.since<.15)return false
+   if(!q||!g||g.ticket||g.withdraw||g.since<.15)return false
    const {x,y}=q,dx=abs(x-g.ship.x),dy=y-g.ship.y
    const hit=dx<.218&&dy<.135&&dy>-(dx<.105?.155:.083)
    recordPress()
+   g.total++
    g.shots.push({x,y,t:g.t,hit,hits:g.hits+Number(hit),misses:hit?0:g.misses+1})
    if(g.shots.length>96)g.shots.shift()
    if(hit)g.hits++
@@ -56,7 +68,21 @@ export function shiftGame(study,audio,recordPress=()=>{}){
  }
  function step(dt){
    if(!g)return
+   if(g.ticket){
+     const a=g.ticket
+     if(a.age===0)audio.physical('print',.1)
+     a.age+=dt
+     if(a.action){
+       a.leave+=dt
+       if(a.leave>1.36){g.ticket=null;if(a.action==='readout')return 'report'}
+     }
+     return
+   }
    g.t+=dt;g.since+=dt
+   if(g.nextCue<6&&g.t>=g.cues[g.nextCue]){
+     g.lastCue=g.cues[g.nextCue++]
+     audio.physical(g.nextCue>3?'double':'tick',g.nextCue>3?.24:-.24,.62)
+   }
    if(g.since>=.117&&pending){
      if(pending.peck)audio.physical('beak',pending.pan)
      audio.physical(pending.hit?'paid':'water',pending.pan)
@@ -77,7 +103,8 @@ export function shiftGame(study,audio,recordPress=()=>{}){
        // Keep taps, payouts and peck delays in real seconds. Only the
        // camera travels faster. The exterior still waits for the player.
        g.finish+=dt*(1.42+.66*S(g.finish,1.8,4.3)-.54*S(g.finish,6,9)+.63*S(g.finish,10.4,14.6))
-       const drift=dt*(1.42+.24*S(g.sweep,1.6,3.6))
+       const ease=S(g.sweep,.66,1.25)*(1-S(g.sweep,2.72,3.41))
+       const drift=dt*(1.42+.24*S(g.sweep,1.6,3.6))*(1-.32*ease)
        if(g.finish>15){
          // Hold the exterior while the player is working. A pause carries
          // the camera back to the three keys, then through the eye.
@@ -109,5 +136,5 @@ export function shiftGame(study,audio,recordPress=()=>{}){
    g.contact=S(age,0,.133)*(1-S(age,.16,.42))
  }
  function draw(){screen.draw(g);return screen.map}
- return {begin,step,fire,draw,replay,rolls,get g(){return g},get map(){return screen.map},stop(){pending=null;g=null}}
+ return {begin,step,fire,draw,preview,replay,rolls,get g(){return g},get map(){return screen.map},stop(){pending=null;g=null}}
 }

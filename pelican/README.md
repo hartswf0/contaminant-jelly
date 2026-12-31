@@ -1,14 +1,26 @@
 # Pelican · The Night Shift
 
-[Play the continuous journey](./index.html#watch) · [Watch from the final approach](./index.html#final) · [Start your shift](./index.html) · [Readout station](./index.html#readout)
+[Play at Readout](./index.html#readout) · [Watch The Night Shift](./index.html#night) · [Start at your own desk](./index.html#office) · [Fly with the other two](./index.html#fly)
+
+## The Night Shift
+
+Two clicks in the headphones. A thumb on a key. Who is keeping count?
+
+The film plays the same machine, game, memory and return as the player. Tap once for sound. Leave it alone to watch a complete shift in about 110 seconds. To take over, press PAY at the station or play the ship on the screen. Reload the film to start its performance again. For the earlier sea opening use [the flight](./index.html#watch).
 
 ## 04 · Readout
 
-Stand up and tap the yellow READOUT sign, or press 4 from the desk. Tap a name to follow that desk. Tap the CRT to lean in. Swipe sideways to switch feeds. The three drawings above the monitor are original studies based on the supplied teaching machine, pigeon apparatus and operant chamber references. Tap a sheet, a pinned reminder or the NOTES tab. Swipe across the eight index cards for the short version of [Who trained the operator?](./notes.html). Tap again to pull back.
+Tap **PAY** when it turns gold. The strip along the bottom of the desk works as a second, wider key. On a keyboard use Space. Wait through as many clicks as you like. An early or late tap costs one stamp. The paper keeps an honest record of earlier payments.
 
-The paper runs downward. Each click steps the pen to the right. At the end of a row the pen returns left. PAY adds a red mark to the latest unpaid click and shortens the next three waiting intervals in this fictional office. You cannot pay twice for one response or restart a worker who has withdrawn. Desk 01 records your own game clicks and PAY attempts, even rejected ones. All three feeds are cameras in the scene. The record lasts for the session.
+Hana usually clicks alone. Jules often clicks twice, then pauses. Earn three stamps at each desk. The machine switches channels when you finish one. After both, watch the feed marked YOU. The six payments come back as a pattern of sound and light around the ship. A long gap contracts to a rest. You choose where and when to touch.
 
-Tap VISIT to walk to the selected desk. Swipe down or tap STEP BACK to leave. With a keyboard use 1–3, Enter for the monitor, N for notes, arrows to browse, Space to pay, E to visit and Escape to step back.
+Or **hold PAY** until the worker takes a hand off the mouse. Do this on both channels to walk to the window. You can also stop a worker whose quota you have already met by holding the key on that channel. When one desk is off duty the other can still join it.
+
+After the flight through the glass, the printer issues a copy of your own shift. Tap the paper to walk back to Readout, or tap beside it for the next desk game. The receipt counts game contacts. Desk 01 also counts your payment attempts. Records last until reload. Each graph has a bounded history.
+
+Tap a name to switch desks, the screen or graph to lean closer and VISIT to walk over. Swipe down or tap the Readout nameplate to step back. From your own desk stand up and find the yellow READOUT sign, or press 4. Keyboard controls include 1–3 for desks, Enter for the monitor, N for notes, arrows to browse, E to visit and Escape to step back.
+
+The three drawings above the monitor are original studies based on the supplied teaching machine, pigeon apparatus and operant chamber images. Tap a sheet, reminder or NOTES tab. Swipe through the eight cards for the short version of [Who trained the operator?](./notes.html). Tap again to pull back.
 
 ## The shift
 
@@ -92,9 +104,11 @@ Use Node 22 or 24. Run `npm ci`, `npm run build` and `npm test` here. Serve this
 
 ## What the model can tell you
 
-Six seeded learners have separate clocks, policies, histories, and weights. The response probabilities drive virtual practice. The workers' click propensities also change the interval between jobs, while the visitor always controls the real mouse. The experiment never performs a visitor's click on their behalf. Session state survives changes of view and ends on reload. The three external bird performances and flight are choreographed illustrations. A first-person desk view or a procedural training scene forms from particles above nine input cells. Two hidden layers of twelve and seven cells lead to three possible actions. The returning pulse highlights one path, tracing the largest absolute weighted input at each step. It is an illustration of contribution, not a complete causal explanation. The images and bird are visualizations. The simulated operators learn from actions, outcomes and elapsed time. See the notes for assumptions and sources.
+Six seeded learners have separate clocks, policies, histories, and weights. The response probabilities drive virtual practice. The workers' click propensities also change the interval between jobs, while the visitor always controls the real mouse. The separate Readout game uses authored click intervals that compress after payment. The #night performance supplies its own taps until the viewer takes over. Session state survives changes of view and ends on reload. The three external bird performances and flight are choreographed illustrations. A first-person desk view or a procedural training scene forms from particles above nine input cells. Two hidden layers of twelve and seven cells lead to three possible actions. The returning pulse highlights one path, tracing the largest absolute weighted input at each step. It is an illustration of contribution, not a complete causal explanation. The images and bird are visualizations. The simulated operators learn from actions, outcomes and elapsed time. See the notes for assumptions and sources.
 
 ## Checks and recovery
+
+For the Readout sequence, the transport checks cover mistimed presses, duplicate contacts, two completed desks, the receipt, refusal, and the flight back to the ship. The #night run checks the chapter order through the desk, bay, eye, memory, hand, wing, return, and receipt. These are state and camera checks with drawing disabled. Visual checks use the browser build separately. Use commit 0b5daa2 for the earlier untimed recorder.
 
 Commit 4984a01 restores the prior luminous circuit. Commit 7eee037 restores the earlier office and its simpler learning model. Commit 3de3708 restores the film corridor. Rebuild each from its own source and embedded assets.
 

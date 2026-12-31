@@ -12,7 +12,7 @@ const doc={body:{classList:{add(){}}},getElementById(k){if(!nodes.has(k))nodes.s
 const c=doc.getElementById('stage')
 let step,ms=1
 const renderer={domElement:c,info:{render:{calls:0}},setRenderTarget(){},setSize(x,y){c.width=x;c.height=y},setPixelRatio(){},render(){},getDrawingBufferSize(v){return v.set(c.width,c.height)}}
-Object.assign(globalThis,{window:globalThis,document:doc,renderer,location:{hash:'#readout'},devicePixelRatio:1,innerWidth:396,innerHeight:708,onblur:null,onkeydown:null,onkeyup:null,localStorage:{getItem(){},setItem(){}},addEventListener(){},requestAnimationFrame:f=>step=f})
+Object.assign(globalThis,{window:globalThis,document:doc,renderer,location:{hash:process.argv[2]==='film'?'#night':'#readout'},devicePixelRatio:1,innerWidth:396,innerHeight:708,onblur:null,onkeydown:null,onkeyup:null,localStorage:{getItem(){},setItem(){}},addEventListener(){},requestAnimationFrame:f=>step=f})
 const script=fs.readFileSync('world.js','utf8').replace(/r=new T.WebGLRenderer\(.*\)\}/,'r=globalThis.renderer}')
 const result=await build({stdin:{contents:script,resolveDir:process.cwd()},bundle:true,write:false})
 new Function(result.outputFiles[0].text)()
@@ -29,6 +29,71 @@ const key=k=>{onkeydown({key:k,preventDefault(){}});onkeyup({key:k})}
 const tap=(clientX,clientY)=>{const e={pointerId:1,clientX,clientY};c.onpointerdown(e);c.onpointerup(e)}
 const expect=(v)=>{console.log(changed,c.dataset);changed=[];assert.equal(c.dataset.stage,v)}
 const detail=kind=>{advance(.96);assert.equal(c.dataset.detail,kind)}
+function pulse(){
+  for(let i=0;i<29&&c.dataset.lamp!=='on';i++)advance(.08)
+  assert.equal(c.dataset.lamp,'on')
+}
+function toStage(name,seconds=15){
+  for(let i=0;i<Math.ceil(seconds/.08)&&c.dataset.stage!==name;i++)advance(.08)
+  assert.equal(c.dataset.stage,name,changed.join(' → '))
+}
+function press(){
+  pulse()
+  tap(344,548)
+  advance(.08)
+  assert.equal(c.dataset.lamp,'off')
+}
+function refuse(){
+  const e={pointerId:2,clientX:344,clientY:548}
+  c.onpointerdown(e);advance(1.26);c.onpointerup(e)
+  advance(2.26)
+}
+if(process.argv[2]==='film'){
+  advance(.32)
+  tap(198,362)
+  toStage('desk',22)
+  assert.equal(c.dataset.stamps,'33')
+  for(const stage of ['peck','reward','bay','bank','eye','neuron','synapse','memory','glass','hand','monitor','wing','approach','ship','return','receipt'])toStage(stage,25)
+  assert.equal(c.dataset.score,'0')
+  advance(1)
+  tap(197,348);advance(.32)
+  assert.equal(c.dataset.stage,'receipt')
+  // Turn the phone while the strip is coming out and return to portrait.
+  innerWidth=820;innerHeight=390;advance(1.44)
+  innerWidth=396;innerHeight=708;advance(.56)
+  tap(197,348)
+  toStage('readout',16)
+  advance(.96)
+  assert.equal(c.dataset.channel,1)
+  assert.equal(c.dataset.responses,19)
+  console.log('One continuous run',changed)
+  process.exit(0)
+}
+if(process.argv[2]==='shift'){
+  advance(.64)
+  press();assert.equal(c.dataset.stamps,'10')
+  advance(.52);tap(344,548);advance(.08)
+  assert.equal(c.dataset.stamps,'00')
+  for(let i=0;i<3;i++)press()
+  assert.equal(c.dataset.stamps,'30')
+  advance(1.6);assert.equal(c.dataset.channel,3)
+  for(let i=0;i<3;i++)press()
+  toStage('desk')
+  assert.equal(c.dataset.stamps,'33');assert.equal(c.dataset.score,'0')
+  innerWidth=850;innerHeight=390;advance(.4);innerWidth=396;innerHeight=708;advance(2.36);key('Enter');advance(.28);assert.equal(c.dataset.score,'1')
+  key('4');toStage('readout')
+  advance(1.24);key('2');advance(.48)
+  assert.equal(c.dataset.stamps,'00')
+  refuse();assert.equal(c.dataset.hands,'001');assert.equal(c.dataset.channel,3)
+  // A worker can walk away after the other channel has paid them.
+  for(let i=0;i<3;i++)press()
+  advance(1.75)
+  assert.equal(c.dataset.stamps,'03')
+  refuse();assert.equal(c.dataset.hands,'000')
+  toStage('freedom',14);toStage('flight',12);toStage('perch',55)
+  console.log('Shift, false start, channel change, return, refusal, walk, flight and landing',changed)
+  process.exit(0)
+}
 advance(2);expect('readout')
 tap(55,108);detail('card0')
 for(let i=1;i<8;i++){key('ArrowRight');detail('card'+i)}
@@ -45,13 +110,18 @@ tap(307,530);detail('monitor');assert.equal(c.dataset.channel,3)
 tap(178,346);detail('')
 tap(194,490);detail('');assert.equal(c.dataset.channel,2)
 const before=c.dataset.responses
+// Let a complete pulse pass before trying to pay the same click twice.
+for(let i=0;i<10&&c.dataset.lamp==='on';i++)advance(.08)
+assert.equal(c.dataset.lamp,'off')
+pulse()
 tap(344,548);tap(344,548);advance(.16)
 assert.equal(c.dataset.paid,1)
-advance(2.45);assert(c.dataset.responses-before>=3)
+advance(2.86);assert(c.dataset.responses-before>=3)
 tap(109,491);advance(.3);assert.equal(c.dataset.channel,1);assert.equal(c.dataset.responses,2)
 tap(205,552);detail('chart')
 tap(198,353);detail('')
-tap(197,683);advance(1.5);expect('walk')
+tap(197,683);advance(.25);expect('readout')
+tap(194,106);advance(1.5);expect('walk')
 key('4');advance(1.5);expect('readout')
 key('2');tap(50,553)
 function reach(phase,t=12){
@@ -60,6 +130,7 @@ function reach(phase,t=12){
 }
 reach('meet');reach('worker-neuron')
 key(' ');key('4');reach('readout',18)
+advance(1.2)
 const final=c.dataset.responses,paid=c.dataset.paid
 tap(344,548);advance(2.3);assert.equal(c.dataset.responses,final);assert.equal(c.dataset.paid,paid)
 key('1');key('e');reach('desk',14)

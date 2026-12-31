@@ -29,9 +29,14 @@ export function waking(){
  float fill=smoothstep(3.98,4.82,u);
  float radius=.045+fill*length(vec2(aspect,1.))*.62;
  float shown=smoothstep(3.88,4.39,u)*(1.-smoothstep(radius*.76,radius,r));
- vec2 f=q/mix(.19,1.,fill);
+ // The remembered screen starts in the pupil. Project the entire
+ // texture into that moving aperture before the edge reaches the glass.
+ float open=smoothstep(3.98,4.63,u);
+ vec2 f=q/mix(.20,1.,open);
  if(hatch<.5)f.x*=min(aspect*.75,1.);
- vec3 photo=texture2D(thought,clamp(f+.5,.0,1.)).rgb;
+ float bounds=max(abs(f.x),abs(f.y));
+ shown*=1.-(1.-smoothstep(.83,1.,open))*smoothstep(.41,.495,bounds);
+ vec3 photo=texture2D(thought,f+.5).rgb;
  a=mix(a,photo*vec3(1.06,.93,.76),shown);
  // One close, a beat without a picture, then a slow adaptation to the CRT.
  float lid=smoothstep(5.87,6.19,u)*(1.-smoothstep(6.93,8.39,u));

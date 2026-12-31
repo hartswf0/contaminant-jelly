@@ -4,6 +4,7 @@ import {lens} from './lens.js'
 import {cell} from './cytoplasm.js'
 import {chamber} from './chamber.js'
 import {office} from './office.js'
+import {printer} from './receipt.js'
 import {palm} from './palm.js'
 import {bird} from './bird.js'
 import {record,echo} from './recall.js'
@@ -131,7 +132,7 @@ export function river(shared=null,interactive=false){
  }))
  scene.add(door)
  // Two renderings of the same phosphor sheet share one input coordinate space.
- const deskBill=bill(cubicle)
+ const deskBill=bill(cubicle),paper=printer(cubicle)
  const sight=new T.PerspectiveCamera(),ray=new T.Raycaster()
  let face=null,replay=null
  function deskHit(x,y){
@@ -145,7 +146,7 @@ export function river(shared=null,interactive=false){
    const v=ray.intersectObject(face,false)[0]?.uv
    return v&&v.y>=0&&v.y<=1?{x:v.x,y:1-v.y}:null
  }
- function play(g,map,under,exit){
+ function play(g,map,under,exit,destination=null){
    if(width!==innerWidth||height!==innerHeight)size()
    cam.aspect=width/height
    const f=g.finish,k=S(g.focus,.49,.93),wide=min(.883*cam.aspect,1.02)
@@ -172,14 +173,24 @@ export function river(shared=null,interactive=false){
    if(k<1){
      room.visible=false;cubicle.visible=true
      terminal.awaken(map,99);terminal.press(g.t,g.since,true)
-     hand.root.visible=true
+     hand.root.visible=true;hand.root.position.set(.34,.746,.4)
      hand(56.4,exp(-6*g.since)*min(1,g.since*36),.37+.32*cos(g.t*2.1))
-     deposit({food:.18+g.hits*.155})
+     deposit({food:g.ticket?(g.ticket.wide?.19:.85):Math.max(g.round>1?.32:.18,.18+g.hits*.155)})
      const center=cubicle.localToWorld(V(0,1.06,-.104))
      cam.fov=53+12*portrait
      cam.position.set(.1,.31,-31.05).lerp(center.clone().add(V(0,0,distance(.378*3.8))),g.zoom)
-     point(V(.035,-.91,-34.48).lerp(center,g.zoom),k<.5&&terminal.face)
-     finish(scene,cam,g.t,0,0,0,0,k>0?under:null)
+     const aim=V(.035,-.91,-34.48).lerp(center,g.zoom)
+     if(g.approach!==undefined){
+       const k=1-g.approach
+       cam.aspect=g.aspect
+       hand.root.visible=true;hand.root.position.set(.34+.123*k,.746+.21*k*(1-k)-.16*S(k,.65,.97),.4+.71*k)
+       cam.position.lerp(cubicle.localToWorld(V(.58,1.36,.94)),k)
+       aim.lerp(cubicle.localToWorld(V(.04,1.02,.12)),k)
+       cam.fov=L(cam.fov,49,k)
+     }
+     paper.follow(g.ticket,cam,aim)
+     point(aim,k<.5&&terminal.face)
+     finish(scene,cam,g.t,0,0,0,0,k>0?under:destination)
    }
    if(k===0)return
    room.visible=true;cubicle.visible=false
@@ -193,9 +204,9 @@ export function river(shared=null,interactive=false){
    pigeon.root.visible=!nearBill.visible;lead.visible=true
    pigeon.root.position.set(x+1.74*S(f,6.69,8.64),y-.91*g.open+.016*sin(5*g.t)*(1-s),L(.59-.13*g.open,z,s))
    pigeon.pose(0,0,0,g.t,true)
-   const size=1+.18*S(g.focus,.77,1)
+   const clearance=1+.18*S(g.focus,.77,1)
    cam.fov=53+12*portrait+10*a*portrait*(1-d)
-   cam.position.set(0,.005*sin(2*g.t),-12+distance(.908)*size)
+   cam.position.set(0,.005*sin(2*g.t),-12+distance(.908)*clearance)
       .lerp(V(-1.61-.63*portrait,.31,-10.53),a)
       .lerp(V(0,0,-11.37),d)
    cam.position.z-=.56*S(f,9.12,11.5)
@@ -208,7 +219,7 @@ export function river(shared=null,interactive=false){
    finish(scene,cam,g.t,k*(1-a),0,0,0,null,k<1?under.texture:exit,k<1?1-k:S(f,9.47,11.5))
  }
  function draw(t,air=t,exit=null,target=null,lookX=0,lookY=0,wake=0,aftermath=false,transfer=null,feedTime=0){
-   terminal.badge(true);deskBill.visible=false
+   paper.hide();terminal.badge(true);deskBill.visible=false
    motes.visible=true;nearBill.rotation.set(0,0,0);terminal.awaken(screen.texture,99)
    if(shared){yaw=lookX;pitch=lookY}
    door.visible=false
@@ -340,7 +351,7 @@ export function river(shared=null,interactive=false){
    if(second.visible)b(t,eye.z+22,m.valence)
    if(transfer&&transfer.u<61){
      terminal.awaken(transfer.feed,99)
-    }else if(cubicle.visible&&!(floor?.stage==='readout'&&floor.station.channel!==0)){
+    }else if(cubicle.visible&&!(floor?.stage==='readout'&&(floor.station.channel!==0||floor.station.takeTime>=0))){
      // The CRT sees the very same box, from beside the bird. No video plate.
      cubicle.visible=second.visible=false
      const k=t-echo;lead.visible=true;pigeon.pose(0,0,0,k,true);nearBill.visible=false;pigeon.root.visible=true
@@ -385,7 +396,7 @@ export function river(shared=null,interactive=false){
      door.visible=false;scene.fog.density=fog;first.visible=false;first.position.z=0;motes.position.z+=22*join;
      pigeon.root.position.copy(pos);cubicle.visible=true;second.visible=t<42;room.visible=false
    }
-   if(cubicle.visible&&floor){floor.pose(cam,hand);floor.observe(r,scene)}
+   if(cubicle.visible&&floor){floor.station.size(c.width,c.height);floor.pose(cam,hand);floor.observe(r,scene)}
    const polish=transfer?1-S(transfer.u,42,43.9):0
    finish(scene,cam,air,live,live*(blink*.58+m.loss*.37),live*m.withdraw+desk*w.withdraw,live*m.valence+desk*w.valence,target,polish?transfer.feed:exit,polish|| (interactive&&t<33?S(t,30.93,31.93):S(t,63.54,64.9)))
    if(!target&&!interactive)audio.update(t,m,w)
@@ -395,7 +406,7 @@ export function river(shared=null,interactive=false){
    const at=terminal.mouse.localToWorld(V(0,.063,-.012)).project(cam)
    return [(at.x+1)*.5*innerWidth,(1-at.y)*.5*innerHeight]
  }
- if(shared)return {draw,play,deskHit,gameHit,setReplay(fn){replay=fn},memories,cubicle,setFloor(f){floor=f},get memory(){return memory},audio,select,mouse}
+ if(shared)return {draw,play,deskHit,gameHit,paperHit:(x,y)=>paper.touch(x,y,sight),setReplay(fn){replay=fn},memories,cubicle,setFloor(f){floor=f},get memory(){return memory},audio,select,mouse}
  if(test){window.frame11=draw;window.recall11=memory;return}
  let t=0,last=0,now=0,travel=0,drag=null,rest=0,reverse=false,freeze=false
  function run(ms){
