@@ -123,9 +123,10 @@ export function shiftGame(study,audio,recordPress=()=>{}){
    g.bank=L(g.bank,bank,1-Math.exp(-dt*4.8))
    g.lane=L(g.lane,(g.turn||0)*min(g.misses*.47,1.33),1-Math.exp(-dt*2.25))
    g.ship=course(g.t,g.round-1)
-   g.reveal=S(f,.46,3.52)
+   g.reveal=S(f,0,2.73)
    g.door=S(f,7.21,9.16)
-   g.open=(g.fed?1:0)*S(f,-.04,.66)*(1-S(f,1.73,2.45))*(1-S(f,0,.13)*S(.39-g.since,0,.2))
+   // The hopper completes its own cycle, even during another contact.
+   g.open=(g.fed?1:0)*S(f,-.04,.66)*(1-S(f,1.73,2.45))
    if(f>=7){
      for(const [i,delay] of [[1,.104],[2,.245]]){
        const e=g.shots.findLast(v=>v.t+.14+delay<=g.t)

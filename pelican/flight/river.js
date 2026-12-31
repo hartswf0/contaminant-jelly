@@ -198,11 +198,14 @@ export function river(shared=null,interactive=false){
    box({id:active,time:27,contact:s*.38,open:g.open,food:1,pass:g.door})
    const key=box.project(map)
    warm.intensity=1.4;hopper.intensity=1.38*g.open
-   nearBill.visible=a<.25
+   // Slip off the bill as the camera arcs left. Bring the face in from
+   // the opposite edge while the tip dips to the grain between pecks.
+   const edge=1.27*(1-S(a,.072,.484))
+   nearBill.visible=a<.17
    nearBill.rotation.set(.99,-x*.62,0,'YXZ');nearBill.scale.z=1.45
-   nearBill.position.set(x,y-drop,L(.3,z,s))
-   pigeon.root.visible=!nearBill.visible;lead.visible=true
-   pigeon.root.position.set(x+1.74*S(f,6.69,8.64),y-.91*g.open+.016*sin(5*g.t)*(1-s),L(.59-.13*g.open,z,s))
+   nearBill.position.set(x+1.1*S(a,0,.17),y-drop,L(.3,z,s))
+   pigeon.root.visible=a>.075;lead.visible=true
+   pigeon.root.position.set(x+1.74*S(f,6.69,8.64)+edge,y-.91*g.open*(1-s)+.016*sin(5*g.t)*(1-s),L(.59-.13*g.open,z,s))
    pigeon.pose(0,0,0,g.t,true)
    const clearance=1+.18*S(g.focus,.77,1)
    cam.fov=53+12*portrait+10*a*portrait*(1-d)
