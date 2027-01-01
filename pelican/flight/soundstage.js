@@ -1,3 +1,4 @@
+import {breakers} from './breakers.js'
 // The sound follows the view. Continuous beds use camera position. One-shots use
 // crossings on the actual animation clocks. Transport never queues missed events.
 const {sin,cos,PI,abs,max,min}=Math
@@ -97,7 +98,7 @@ export function mix(ctx,bank,report=()=>{}){
    if(!prev||seeking||prev.seeking)return
    if(state.office&&freedom>.15){
      if(prev.flight<.45&&freedom>=.45)play('coo',10.04,.87,.74,.97,.13)
-     if(state.land<.4&&Math.floor(wall*2.02)!==Math.floor(prev.wall*2.02)&&rnd()>.46)play('feather',13.59,.49,.73*freedom,.73+.23*rnd(),rnd()-.5)
+     if(state.land<.4&&Math.floor(wall*2.02)!==Math.floor(prev.wall*2.02)&&rnd()>.46)play('feather',13.06+.14*rnd(),.29,.36*freedom,.77+.41*rnd(),rnd()-.5,.18,0,2250)
    }
    const ds=s-prev.s,dt=t-prev.t,delta=wall-prev.wall
    const through=q=>ds>0&&ds<.78&&prev.s>=0&&prev.s<q&&s>=q
@@ -185,8 +186,10 @@ export function mix(ctx,bank,report=()=>{}){
    if(through(118.84))play('lid',16.18,.66,.88,.78,.02,.32)
  }
  function hush(pause){master.gain.setTargetAtTime(pause?0:.89,ctx.currentTime,.043)}
+ const surf=breakers(ctx,highpass,room,play,report)
  function physical(kind,pan=0,gain=1){
    n=ctx.currentTime
+   surf(kind,pan,gain,n)
    if(kind==='double'){
      play('second desk',34.243,.137,.63,1.23,pan,.31)
      play('key up',34.463,.128,.41,1.3,pan,.28,.073)

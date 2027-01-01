@@ -1,9 +1,15 @@
 import * as T from 'three'
+export function wave(x,z,t){
+ const u=x+5.8*t,v=z+4.6*t
+ return .78*Math.sin(.107*u+.169*v-t*1.31)+.32*Math.sin(.084*u-.247*v-t*1.6)+.21*Math.sin(.47*u+.214*v-t*2.05)
+}
 export function ocean(scene){
+ const rings=scene.userData.foam=Array.from({length:7},()=>new T.Vector4(0,0,0,0))
+ const shade=scene.userData.shade=new T.Vector4(0,0,0,0)
  let seed=473;const n=256,arr=new Uint8Array(n*n*4)
  for(let j=0;j<arr.length;j++)arr[j]=255*((seed=seed*16807%2147483647)/2147483647)
  const tex=new T.DataTexture(arr,n,n);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipMapLinearFilter;tex.generateMipmaps=true;tex.needsUpdate=true
- const U={after:{value:-1},shipInv:{value:new T.Matrix4},clockS:{value:0},hull:{value:new T.Vector2},noiseMap:{value:tex}}
+ const U={nearWater:{value:new T.Vector2()},foot:{value:shade},rings:{value:rings},after:{value:-1},shipInv:{value:new T.Matrix4},clockS:{value:0},hull:{value:new T.Vector2},noiseMap:{value:tex}}
  const env=`
  uniform float clockS;
  uniform sampler2D noiseMap;
@@ -33,9 +39,9 @@ export function ocean(scene){
  const vert=`
  uniform float clockS;
  varying vec3 pt;
- varying vec2 slope;
+ varying vec2 slope;uniform vec2 nearWater;
  void main(){
- vec3 p=position;float t=clockS;
+ vec3 p=position;float t=clockS;p.xz+=nearWater;
  vec2 q=p.xz+vec2(5.8*t,4.6*t);
  vec3 a=vec3(dot(q,vec2(.107,.169))-t*1.31,dot(q,vec2(.084,-.247))-t*1.6,dot(q,vec2(.47,.214))-t*2.05);
  vec3 amp=vec3(.78,.32,.21);
@@ -46,7 +52,7 @@ export function ocean(scene){
  const frag=env+`
  varying vec3 pt;
  varying vec2 slope;
- uniform float after;uniform vec2 hull;uniform mat4 shipInv;
+ uniform vec4 rings[7];uniform vec4 foot;uniform float after;uniform vec2 hull;uniform mat4 shipInv;
  void main(){
  vec3 inside=(shipInv*vec4(pt,1.)).xyz;
  if(inside.x>7.7&&inside.x<24.4&&abs(inside.z)<6.96)discard;
@@ -60,8 +66,10 @@ export function ocean(scene){
  // Cross-swell and capillary ripples only perturb the reflection. Keep
  // the three displacement waves in sync with the spray and ship.
  vec4 D=texture2D(noiseMap,(vec2(u.x-u.y,u.y+u.x)-vec2(t*.52,t))*.00034);
+ vec4 micro=texture2D(noiseMap,(u*vec2(1.,2.)+t*vec2(.3,1.25))*.089);
  float farSea=smoothstep(218.,610.,d);
  vec2 b=(A.rg-.5)*.096+(B.rg-.5)*.141+(C.rb-.5)*.136+(D.xy-.5)*.203;
+ b+=(micro.rg-.5)*.085*(1.-smoothstep(4.,30.,d));
  b-=slope*(1.-.84*farSea+.38*(D.a-.5));
  vec3 N=normalize(vec3(b.x,1.,b.y));
  vec3 reflected=reflect(-v,N);
@@ -90,6 +98,22 @@ export function ocean(scene){
  wake+=nearShip*(1.-smoothstep(.08,1.63+bubbles,seam))*(.51+n+.38*bubbles);
  col*=1.-.65*nearShip*(1.-smoothstep(7.,15.+n*6.,z));
  col=mix(col,vec3(.16,.49,.507),.34*froth*smoothstep(0.,9.,behind)*(1.-smoothstep(90.,280.,behind)));}
+ if(dot(foot.zw,foot.zw)>.5&&d<70.){
+   vec2 f=pt.xz-foot.xy+N.xz*.27;
+   float along=-dot(f,foot.zw),across=abs(dot(f,vec2(-foot.w,foot.z)));
+   float band=(1.-smoothstep(.38,.92,across+.068*along))*(1.-smoothstep(0.,4.8,abs(along-1.9)));
+   col*=1.-.68*band;
+ }
+ if(rings[0].w>0.&&d<130.){
+   for(int j=0;j<7;j++){
+    vec4 p=rings[j];if(p.w<=0.)break;
+    float rho=length(pt.xz-p.xy+N.xz*.38);
+    float d0=rho-p.z+(.38+.18*p.z)*(B.a-.5);
+    float circle=1.-smoothstep(.04,.32+.14*p.z,abs(d0));
+    float boiling=(1.-smoothstep(.02,.96,rho/p.z))*smoothstep(.17,.76,C.a*.62+B.z*.38);
+    wake+=p.w*(circle*(.21+.87*C.r)+boiling*.87);
+   }
+ }
  float white=smoothstep(.94,1.36,height)*smoothstep(.41,.78,B.z*.48+C.a*.52);
  col=mix(col,vec3(.905,.978,.952),clamp(wake*(.36+.52*A.a+.27*B.a)+white*.39,0.,.98));
  if(after>=0. && after<5.){
@@ -109,11 +133,15 @@ export function ocean(scene){
  let att=plane.attributes.position
  for(let j=0;j<att.count;j++){
  const u=att.getX(j),v=att.getZ(j)
- att.setXYZ(j,-90+u*(255+2350*u**6),-44,v*(188+2380*v**6))
+ att.setXYZ(j,u*(74+2525*u**8),-44,v*(64+2520*v**8))
  }
+ scene.userData.focus=U.nearWater.value
  let water=new T.Mesh(plane,new T.ShaderMaterial({uniforms:U,vertexShader:vert,fragmentShader:frag,side:T.DoubleSide}))
  water.frustumCulled=false;scene.add(water)
  return (t,ship,after=-1)=>{
+ for(const r of rings)r.w=0
+ shade.set(0,0,0,0)
+ U.nearWater.value.set(-162,-89)
  U.after.value=after
  U.clockS.value=t;const x=-219+8*Math.sin(t*.081),z=-135+23*Math.sin(t*.099)
  U.hull.value.set(x,z)

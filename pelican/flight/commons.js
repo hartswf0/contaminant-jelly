@@ -1,3 +1,4 @@
+import {school} from './shoal.js'
 import {sortie,recallRate} from './sortie.js'
 import * as T from 'three'
 import {annex} from './annex.js'
@@ -10,6 +11,7 @@ const positions=[[0,1.18,0],[2.36,4.94,1.09],[-2.36,4.94,-1.09],[0,4.73,0],[2.88
 const where=id=>id===1?3.25:-3.25
 export function commons(module,bank,home,hear,log=ledger()){
  const root=group(module),building=annex(root),crew=staff(root)
+ log.sea??=school()
  const station=readout(root,log,hear)
  let amount=0,delta=0
  const arrow=paint(896,160,c=>{
@@ -40,8 +42,8 @@ export function commons(module,bank,home,hear,log=ledger()){
    }`})
  const windowMesh=mesh(root,new T.PlaneGeometry(4.66,2.36),windowMat,0,1.56,8.16);windowMesh.rotation.y=PI
  let cam,time=log.time||0,up=0,standing=false,step=0,goal=null,turn=null,stage='seat',visit=0,guest=0,ending=0,withdraw=true
- let escape=false,pending=-1,pace=0,depart=0
- const sky=sortie(hear)
+ let report=false,escape=false,pending=-1,pace=0,depart=0
+ const sky=sortie(hear,log.sea)
  const keys=new Set(),touches=new Map()
  const clear=()=>{station.cancel();sky.clear();keys.clear();touches.clear();goal=turn=null}
  const blocked=(x,z)=>abs(x)>5.65||z<-.65||z>7.82||walls.some(([a,b,d,e])=>x>a-.205&&x<b+.205&&z>d-.205&&z<e+.205)
@@ -85,6 +87,7 @@ export function commons(module,bank,home,hear,log=ledger()){
  function operate(action){
    const id=station.command(action)
    if(id===undefined)return
+   if(id===3){report=true;refused.fill(true);station.resetWire();station.command('exit')}
    clear();stage='walk'
    if(id>=0)go(id)
    else turnTo(atan2(where(station.channel||1)-p.x,5.35-p.z),-.07)
@@ -187,8 +190,14 @@ export function commons(module,bank,home,hear,log=ledger()){
        else if(!refused[other]){turnTo(atan2(where(other)-p.x,5.35-p.z),-.07);turn.next=other}
      }
    }else if(stage==='ending'){
-     if(escape)depart+=dt;else {ending+=dt;sky.tick(dt)}
-     if(depart>=2){stage='walk';ending=depart=0;turnTo(PI)}
+     if(escape){depart+=dt;if(sky.s.danger.lost){sky.s.t+=dt;sky.s.danger.grip+=dt;ending+=dt}}
+     else {ending+=dt;sky.tick(dt);if(sky.s.danger.lost)escape=true}
+     if(depart>=2){
+       stage='walk';ending=depart=0
+       if(report||sky.s.danger.lost){
+         report=false;station.resetWire();station.command('wire');go(4)
+       }else turnTo(PI)
+     }
    }
    for(let i=1;i<=2;i++){
      const track=log.tracks[i]
@@ -304,8 +313,11 @@ export function commons(module,bank,home,hear,log=ledger()){
      keys.delete(k);return
    }
    if(stage==='readout'){
+     if(station.detail==='wire'&&[' ','enter','f','r','c'].includes(k)){
+       operate(k==='c'?'radioCopy':k===' '?'radioSend':k==='r'?'radioMode':'radioFly');return
+     }
      if(k===' '){station.begin('key');return}
-     operate(({'1':'ch0','2':'ch1','3':'ch2',arrowleft:'prev',arrowright:'next',escape:'exit',h:'exit',arrowdown:'exit',' ':'pay',e:'visit',n:'card0',enter:station.detail?'exit':'monitor'})[k]);return
+     operate(({'1':'ch0','2':'ch1','3':'ch2',arrowleft:'prev',arrowright:'next',escape:'exit',h:'exit',arrowdown:'exit',' ':'pay',e:'visit',n:'card0',r:'wire',enter:station.detail?'exit':'monitor'})[k]);return
    }
    if(k==='4'){
      if(stage==='walk')go(4)
@@ -340,7 +352,7 @@ export function commons(module,bank,home,hear,log=ledger()){
      if(stage==='readout'){
        if(!f.moved){
          const hit=station.pick(x,y,cam)
-         const control=/^ch[012]$/.test(hit)||['pay','visit','exit'].includes(hit)
+         const control=/^ch[012]$/.test(hit)||/^radio/.test(hit)||['pay','visit','exit'].includes(hit)
          operate(station.detail&&!control?'exit':hit)
        }
        else if(y-f.oy>40&&y-f.oy>abs(x-f.ox))operate('exit')

@@ -1,6 +1,29 @@
-# Pelican · The Night Shift
+# Pelican · The Fourth Listener
 
 [Play at Readout](./index.html#readout) · [Watch The Night Shift](./index.html#night) · [Start at your own desk](./index.html#office) · [Fly with the other two](./index.html#fly)
+
+## [The Fourth Listener](./index.html#fourth)
+
+A score goes out. Two people reply. The person at the switch has a receipt of their own.
+
+Tap once for sound. The clerk will work through the sequence and leave the desk. To intervene, turn the brass switch back to **RELAY** after the clerk selects **LOG**. You have until **FLY** goes down. The same flight takes place either way. Try letting it play twice with only that one change. Each run ends at the printer. Touch the paper to compare its two sides.
+
+## [05 · Return Line](./index.html#wire)
+
+For manual play, follow **WIRE** on the Readout nameplate or open the link above. **SEND** posts the local result. Flip the dial to run the last warning through the other setting. The light marks the connected side. A logged call deflects the gauge but never reaches another seat. Relay passes the urgent calls. Tap the paper to turn up the carbon copy and watch the meter change subjects. Your next inspection goes on the same sheet. **FLY** takes you to the window. Swipe down to leave the station.
+
+From Readout press R to enter the station. At the station use Space to send, R to switch, C to inspect the copy, and F or Enter to fly.
+
+The leg across the water includes two aircraft, falling bombs, bursts of tracer fire and two tiger sharks. Fly high to keep out of reach. A warning gives the flock an earlier start. To try a close escape, drag down toward the surface, release and tap as the jaw catches your bird. There is just under a second to get loose. A graze costs altitude. A lost bird sends you back to the office. After landing you can explore the deck memories, or hold still for a second and release to go back. In the guided episode the return begins automatically after four seconds on deck unless you take over.
+
+The desk keeps a running tally until reload. All dialogue, scores, reports and routes are local fiction. No text messages or behavioral records leave the game. The sharks are stylized predators and the encounter timings are authored for play. The incoming calls and the danger gauge are a fictional link between historical experiments. See [the archive and paper test](./notes.html#wire) and [six possible scenes](./notes.html#proposals).
+
+### Render the crossing
+
+With Node installed, run `npm ci`, `npm run build` and `npm test` from this directory. The runtime and all art and sound load from the single built page. The tests exercise the guided episode with and without intervention, the separate hand-operated switch, recovery after a loss and four flight strategies at four frame rates.
+
+For the portrait take install Python 3, NumPy, Playwright with Chromium and FFmpeg with libx264. Use `python flight/print-crossfire.py --preview` for two seconds or `python flight/print-crossfire.py` for the full 39 seconds at 720 × 1280 and 24 fps. Everything goes into `dist/proof` or `dist/crossfire`. The take is a direct performance of **#fly**, starting over open water. Its touch schedule and sound captions are at the top of the script. Re-record after changing the gestures. Use `--encode-only` to reuse the saved frames and 48 kHz mix after a caption or export change.
+
 
 ## The Night Shift
 

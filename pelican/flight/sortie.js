@@ -9,13 +9,14 @@ export const roof=7.61,perch=-47.4,lane=-1.85
 export function recallRate(t){
  return 1.36+1.32*smooth(t,1,5)-.82*smooth(t,16,20)+.79*smooth(t,35,38)-1.29*smooth(t,41,46)
 }
-export function sortie(hear=()=>{}){
+import {school,watch,answer,dangerStep} from './shoal.js'
+export function sortie(hear=()=>{},messages=school()){
  const s={},keys=new Set()
  let steer=0,climb=0,touch=null,beat=0
  function clear(){steer=climb=0;touch=null;keys.clear()}
  function reset(t=0){
    clear();beat=0
-   Object.assign(s,{x:-192,y:6.9,z:-15,heading:.1,v:6,vy:0,bank:0,boost:0,t,land:0,rest:0,aim:0,tilt:0,flare:0,recall:-1,visit:0,phase:0,drive:1,launch:0})
+   Object.assign(s,{danger:watch(messages,t),x:-192,y:6.9,z:-15,heading:.1,v:6,vy:0,bank:0,boost:0,t,land:0,rest:0,aim:0,tilt:0,flare:0,recall:-1,visit:0,phase:0,drive:1,launch:0})
  }
  reset()
  function key(k,down){
@@ -27,6 +28,10 @@ export function sortie(hear=()=>{}){
  }
  function remember(i){clear();s.recall=i;s.visit=0;hear('cloth')}
  function flap(){
+   if(s.danger.lost)return
+   if(!s.rest)messages.flaps++
+   if(s.danger.caught){answer(s,hear);return}
+   if(!s.rest)answer(s,hear)
    if(s.rest){s.launch=.00001;s.rest=0;s.launchHeading=s.heading+s.aim;s.aim=s.tilt=0;hear('cloth')}
    else if(s.x<perch-18){s.boost=1;s.vy=min(3,s.vy+.84);hear('flap')}
  }
@@ -66,7 +71,11 @@ export function sortie(hear=()=>{}){
      if(s.visit>=46.5){s.recall=-1;s.visit=0;clear()}
      return
    }
-   s.t+=dt
+   const d0=s.danger
+   if(d0.caught){s.t+=dt;dangerStep(s,dt,hear);return}
+   dt*=d0.pace
+   s.t+=dt;dangerStep(s,dt,hear)
+   if(d0.caught)return
    const k=(a,b)=>Number(keys.has(a)||keys.has(b))
    const yaw=clamp(steer+k('arrowright','d')-k('arrowleft','a')),up=clamp(climb+k('arrowup','w')-k('arrowdown','s'))
    if(s.rest){
@@ -98,8 +107,9 @@ export function sortie(hear=()=>{}){
      const speed=(5.48+2.85*s.boost+.34*sin(s.t*.7))*(.73+.27*smooth(s.t,6,11))
      s.v=follow(s.v,speed,2.2,dt)
      if(d<13)s.v=min(s.v,.37+5.0*smooth(d,.12,11))
-     const high=7.69+1.45*smooth(d,0,7)
-     const ask=3.08+.78*sin(.62*s.t)+3.8*(1-smooth(s.t,7,15))
+     const high=7.70+1.51*smooth(d,0,4.1)+.67*smooth(d,1.6,5.6)
+     const avoid=(messages.route==='warn'?1.06:.11)*d0.veer
+     const ask=avoid+d0.lift*1.6+3.08+.78*sin(.62*s.t)+3.8*(1-smooth(s.t,7,15))
      const pull=1-smooth(d,15,41)
      const level=ask+(high-ask)*pull
      const control=clamp(1-Math.abs(up)*(1-pull))

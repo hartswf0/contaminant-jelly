@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {overfall} from './overfall.js'
 import {release} from './release.js'
 import {smooth as S,perch,lane,roof} from './sortie.js'
 import {paint,mesh,group,box,batch,mat,V,pipe} from './model.js'
@@ -58,8 +59,11 @@ export function landfall(scene){
    c.fillStyle=g;c.fillRect(0,0,128,128)
  })
  const shade=birds.map(()=>{const m=mesh(root,new T.PlaneGeometry(.53,.29),new T.MeshBasicMaterial({map:mark,transparent:true,depthWrite:false}));m.rotation.x=-PI/2;return m})
+ const storm=overfall(root,scene)
  const spots=[]
- function pose(boat,cam,s,ids,aspect){
+ function pose(boat,cam,s,ids,aspect,air){
+   const D=s.danger,external=D.witness
+   scene.userData.focus.set(boat.position.x-s.z,boat.position.z+s.x)
    const t=s.t,ang=s.heading,forward=V(cos(ang),0,sin(ang)),across=V(-sin(ang),0,cos(ang))
    const d=hypot(perch-s.x,lane-s.z),near=1-S(d,5,18)
    const start=S(t,4.6,10.4),wide=S(1.45-aspect,0,.91)
@@ -70,6 +74,7 @@ export function landfall(scene){
    root.quaternion.setFromAxisAngle(V(0,1,0),-PI/2).slerp(boat.quaternion,near)
    root.updateMatrixWorld(true)
    deck.matrix.copy(root.matrixWorld).invert().multiply(boat.matrixWorld);deck.matrixWorldNeedsUpdate=true
+   storm(s,air,boat)
    const hero=birds[ids[0]]
    const ease=S(s.launch,0,1.9)
    const recent=s.launch?1-ease:0
@@ -80,6 +85,7 @@ export function landfall(scene){
      const id=ids[n],bird=birds[id],{rig,head}=bird
      const side=n===1?-1:1,beat=t*1.84+n*3.12
      const q=rig.position.copy(origin)
+     rig.visible=true
      let roll=s.bank,pitch=atan2(s.vy,max(2,speed)),drive=s.drive,land=s.land,flare=s.flare,yaw=ang+s.aim
      if(n){
        // The pair leads in echelon. They bank toward the stern before the observer.
@@ -88,7 +94,12 @@ export function landfall(scene){
        q.addScaledVector(forward,reach)
        q.addScaledVector(across,side*L(.47,(.92-.32*wide)+.18*sin(1.03*t+n),start))
        q.y+=L(.12+.09*side,side*(.17+.24*sin(.71*t))+.12*sin(beat)+.12,start)
+       const alert=(n===1?.94:1.07)*D.veer,dip=D.duck
+       q.addScaledVector(across,side*(alert*(.94-.6*external)+dip*.48))
+       q.y+=alert*(n===1?1.4:.87)-dip*(n===1?.86:.47)
        q.y=max(q.y,1.65)
+       if(D.grip)q.addScaledVector(forward,3.1*D.grip)
+       roll+=side*(.51*alert+.36*dip);pitch+=.24*alert-.21*dip
        const a=s.launch?0:1-S(d,3.7,11)
        if(!s.launch)q.y=L(q.y,roof+.1+.36*S(d,1,4.2),a)
        const end=V(perch+.74+.064*n,roof+.1,lane+side*.214)
@@ -101,6 +112,17 @@ export function landfall(scene){
        yaw=L(ang,-look,s.launch?recent:1-S(d,.3,1.65))
        pitch*=1-a;roll*=1-a
        drive=.12+.88*S(cos(t*1.51+n*2.79),-.68,-.03)
+     }
+     if(!n&&external>0){
+       drive=max(drive,external*(.32+.23*sin(t*4.62)))
+       roll+=external*D.side*(.083+.16*sin(t*3.8)+.35*D.lift)
+       pitch+=.35*external*D.lift
+     }
+     if(!n&&storm.mouth()&&external>.05){
+       const seized=S(D.grip,0,.33)
+       q.lerp(root.worldToLocal(storm.mouth().clone()),seized)
+       drive=1-.71*seized;pitch-=.56*seized;roll+=.57*seized*D.side
+       rig.visible=D.grip<.74
      }
      rig.rotation.set(roll,PI-yaw,-pitch*.62,'YXZ')
      q.y+=.009*drive*cos(beat*8.3)*(1-land)*(1-flare)
@@ -120,17 +142,33 @@ export function landfall(scene){
    const stray=origin.clone().addScaledVector(forward,-gap*cos(orbit)).addScaledVector(across,gap*sin(orbit))
    stray.y+=.29
    const head=hero.head,body=hero.rig
-   const bridge=head.localToWorld(V(L(-4.48,-4.89,pinned),L(2.38,2.86,pinned),0))
+   const bridge=head.localToWorld(V(L(-4.74-.19*D.look,-4.89,pinned),L(2.91+.94*D.look,2.86,pinned),0))
    cam.position.copy(point(stray)).lerp(bridge,start)
-   cam.position.y+=.18*sin(PI*start)
+   cam.position.y+=.18*sin(PI*start)+.086*S(start,.84,.979)*(1-S(start,.979,1))
    const height=S(t,6.1,9.55)
    const facing=ang+s.aim
-   const down=-.066+min(.16,max(-.14,s.vy*.041))+.029*pinned+s.tilt
+   const down=-.066+.48*D.grip*(1-Math.min(1,D.caught*2))-.24*D.look-.052*D.fall+.113*S(D.fall,.62,.975)+.23*D.caught+min(.16,max(-.14,s.vy*.041))+.029*pinned+s.tilt
    const gaze=V(cos(facing)*cos(down),sin(down),sin(facing)*cos(down)).applyQuaternion(root.quaternion)
    const target=focus.sub(cam.position).normalize().lerp(gaze,height).normalize()
-   cam.near=.0014;cam.fov=L(52+8*wide,81+14*wide,height)
+   cam.near=.0014;cam.fov=L(52+8*wide,81+14*wide,height)-4*D.look
    cam.up.set(0,1,0);cam.lookAt(cam.position.clone().add(target))
-   cam.rotateZ(-.57*s.bank+.008*sin(beatTime(s))*(1-s.land))
+   cam.rotateZ(.052*D.jolt*sin(s.t*35)-D.side*.145*D.fall*(1-S(D.fall,.56,1))-.19*D.grip-.57*s.bank+.008*sin(beatTime(s))*(1-s.land))
+   if(external>0){
+     const retreat=point(origin.clone().addScaledVector(forward,-1.87).addScaledVector(across,.47*D.side))
+     retreat.y+=.47
+     const follow=point(origin.clone().addScaledVector(forward,.65).addScaledVector(across,.32*D.side))
+     follow.y+=.081-.134*S(D.grip,.14,.85)
+     cam.position.lerp(retreat,external)
+     cam.position.y+=.21*sin(external*PI)+.102*S(1-external,.79,.98)*(1-S(1-external,.98,1))
+     const old=cam.quaternion.clone();cam.lookAt(follow)
+     cam.quaternion.copy(old.slerp(cam.quaternion,S(external,0,.78)))
+     cam.fov=L(cam.fov,65,external)
+   }
+   if(storm.mouth()&&external<.05){
+     const pivot=storm.mouth(),k=S(D.grip,0,.68),old=cam.quaternion.clone()
+     cam.lookAt(pivot);cam.quaternion.copy(old.slerp(cam.quaternion,S(D.grip,0,.36)))
+     cam.position.lerp(pivot,.49*k);cam.rotateZ(.09*k*sin(17*D.grip));cam.fov-=18*k
+   }
    cam.aspect=aspect
    if(s.recall>=0){
      const a=S(s.visit,0,3.8)*(1-S(s.visit,42,46.5))

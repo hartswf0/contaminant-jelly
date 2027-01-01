@@ -1,5 +1,6 @@
 import {lift,canLift,keyTravel} from './lift.js'
 import {wideWater} from './wide-water.js'
+import {fourthListener} from './fourth.js'
 import {ledger} from './readout.js'
 import {shiftGame} from './shift-game.js'
 import {commons} from './commons.js'
@@ -25,6 +26,7 @@ export function crossing(r,c,show,iris,sleep){
  const study=river(r,true),audio=soundstage(),view=buffer(),inside=buffer()
  const records=ledger(),choice=lift()
  let holdingKey=false
+ const listener=location.hash==='#fourth'?fourthListener():null
  let projection=location.hash==='#night',assistantTap=0
  const recordPress=()=>records.note(0,records.time||0)
  const brain=mind(r),game=shiftGame(study,audio,recordPress)
@@ -294,7 +296,7 @@ export function crossing(r,c,show,iris,sleep){
      sky.pick=flock.pick
      const old=plane.visible
      plane.visible=false
-     flock.pose(boat,cam,sky.s,birds,width/height)
+     flock.pose(boat,cam,sky.s,birds,width/height,air)
      r.setRenderTarget(dest);r.render(scene,cam);r.setRenderTarget(null)
      flock.root.visible=false;plane.visible=old
    })
@@ -310,10 +312,23 @@ export function crossing(r,c,show,iris,sleep){
    const stage=vis?v<3.5?'meet':v<12.8?'worker-neuron':v<20?'synapse':v<37.1?'worker-memory':'withdraw':end?s.rest?'perch':s.flare>.05?'landing':floor.ending<7?'freedom':'flight':floor.stage
    if(c.dataset.stage!==stage){
      c.dataset.stage=stage;c.dataset.bird=String(1+(vis?id:active))
-     c.setAttribute('aria-label',stage==='readout'?'Readout. Tap PAY on gold three times per worker or hold PAY to stop each desk. Tap VISIT to walk over. Tap paper or screen to inspect. Swipe down to leave.':end?'Drag to fly. Tap to flap. Hold still to return to the office. On deck tap a pigeon or the grain to remember.':vis?'Inside '+(floor.target===1?'Hana':'Jules')+'. Leave the key alone to refuse.':'Drag to look and hold to walk. Tap Hana or Jules or press 2 or 3. Press 4 for Readout or 1 to return.')
+     c.setAttribute('aria-label',stage==='readout'?'Readout. Tap PAY on gold three times per worker or hold PAY to stop each desk. Tap VISIT to walk over. Tap paper or screen to inspect. Swipe down to leave.':end?'Drag to fly. Tap to flap. Climb above the fin or bank away. Tap quickly if caught. Hold still to return to the office. On deck tap a pigeon or the grain to remember.':vis?'Inside '+(floor.target===1?'Hana':'Jules')+'. Leave the key alone to refuse.':'Drag to look and hold to walk. Tap Hana or Jules or press 2 or 3. Press 4 for Readout or 1 to return.')
+   }
+   if(end){
+     const d=s.danger
+     Object.assign(c.dataset,{danger:d.phase,clips:d.hits,escaped:d.escaped,distress:d.ledger.calls})
    }
    if(stage==='readout'){
      const a=floor.station
+     c.dataset.route=records.sea.route
+     if(a.detail!=='wire'){delete c.dataset.copy;delete c.dataset.reads}
+     if(a.detail==='wire'){
+       const book=records.sea
+       c.dataset.copy=a.operatorCopy?'operator':'flock'
+       c.dataset.reads=book.reads
+       c.setAttribute('aria-label',a.operatorCopy?'Operator copy. Read '+book.reads+' times. '+book.flaps+' flaps and '+book.saves+' escapes. Tap the paper to return.':'Return Line. Send the score. Tap paper for a copy. Tap the dial to log or relay warnings. Fly to join the flock. Swipe down to step away.')
+     }
+     else if(c.dataset.detail==='wire')c.setAttribute('aria-label','Readout. Tap PAY on gold or hold to stop each worker. Tap WIRE for the return line.')
      Object.assign(c.dataset,{lamp:a.lamp?'on':'off',stamps:records.tracks.slice(1).map(d=>d.streak).join(''),take:a.takeTime.toFixed(2),channel:a.channel+1,responses:a.track.count,paid:a.track.paid,detail:a.detail})
    }
    c.dataset.hands=floor.refused.map(v=>v?'0':'1').join('')
@@ -321,7 +336,7 @@ export function crossing(r,c,show,iris,sleep){
    floor.windowView(end?view.texture:null,c.width,c.height)
    const ratio=width/height
    const room=()=>{
-     if(end&&floor.ending>=8&&floor.depart<=0)brain.reveal(view.texture,-1,ratio)
+     if(end&&floor.ending>=8&&floor.depart<=0)brain.reveal(view.texture,-1,ratio,s)
      else {
        study.select(active)
        const t=floor.station.takeTime
@@ -499,7 +514,7 @@ export function crossing(r,c,show,iris,sleep){
    }
    return
  }
- if(location.hash==='#readout'||location.hash==='#night'){clock=26;select(0,false);elapsed=wait;draw();stand();floor.read()}
+ if(listener||location.hash==='#wire'||location.hash==='#readout'||location.hash==='#night'){clock=26;select(0,false);elapsed=wait;draw();stand();floor.read();if(listener||location.hash==='#wire')floor.station.command('wire')}
  if(location.hash==='#fly'){clock=26;select(0,false);elapsed=wait;draw();stand();floor.fly()}
  if(intro){clock=26;select(0,false);elapsed=wait;game.begin(0)}
  if(location.hash==='#final'){clock=26;select(0,true);elapsed=117;clicked=true}
@@ -613,7 +628,7 @@ export function crossing(r,c,show,iris,sleep){
        records.time=(records.time||0)+dt;audio.pause(false);tickGame(dt);draw();requestAnimationFrame(advance);return
      }
      if(walking()){
-       wall+=dt;floor.tick(dt)
+       wall+=dt;floor.tick(dt);listener?.run(floor,records.sea,dt)
        if(floor.stage==='handoff'){
          const beats=records.echo()
          projection=floor.station.auto;assistantTap=0
@@ -725,7 +740,8 @@ export function crossing(r,c,show,iris,sleep){
  }
  c.onpointerdown=e=>{
    if(projection&&!started){start();if(!roundTrip||!canLift(elapsed))return}
-   if(walking()){start();c.setPointerCapture(e.pointerId);floor.pointer(e,'down');return}
+   if(listener?.firstTap&&!started){start();return}
+   if(walking()){listener?.touch(floor);start();c.setPointerCapture(e.pointerId);floor.pointer(e,'down');return}
    if(drag)return
    lean=0
    drag={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,id:e.pointerId,d:0,at:performance.now(),last:performance.now(),since:wall,was:started,seated:!!mx,lift:roundTrip&&canLift(elapsed),memory:chosen!==null&&elapsed>32&&elapsed<54}
@@ -794,7 +810,7 @@ export function crossing(r,c,show,iris,sleep){
      if([' ','enter'].includes(k)){start();e.preventDefault();game.fire(game.g.hover||game.g.ship)}
      return
    }
-   if(walking()){if(!e.repeat){start();floor.key(k,true)}return}
+   if(walking()){if(!e.repeat){listener?.touch(floor);start();floor.key(k,true)}return}
    if(k===' '&&roundTrip&&(canLift(elapsed)||holdingKey)){e.preventDefault();start();holdingKey=true;return}
    if(mx&&k==='4'){start();stand();floor.key('4',true);return}
    if(mx&&['w','e','arrowup',' '].includes(k)){start();stand();return}

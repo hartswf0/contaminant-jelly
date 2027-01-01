@@ -63,3 +63,38 @@ for(const {rig,animate} of release().birds){
  assert.equal(contacts,2)
 }
 console.log('Steering, flap, deck memory, takeoff, 380 recovery tracks and paired foot contact passed')
+
+// Compare identical flights with the receiver connected or disconnected.
+// A high flight can still make it across if the switch is on LOG.
+for(const hz of [12.5,24,30,60])for(const policy of ['relay','log','dive','climb']){
+ const cues=[]
+ const pilot=sortie(e=>cues.push(e))
+ pilot.reset(3.25)
+ const a=pilot.s,d=a.danger,b=d.ledger
+ const warned=policy==='relay'||policy==='dive'
+ b.route=warned?'warn':'file'
+ for(let k=0;k<50*hz&&!d.lost&&!b.landings;k++){
+   if(k>11*hz&&policy==='climb')pilot.key('w',true)
+   if(k>11*hz&&policy==='dive'&&!d.escaped)pilot.key('s',true)
+   if(policy==='dive'&&d.caught>.34){pilot.clear();pilot.key(' ',true)}
+   pilot.tick(1/hz)
+   assert(d.witness>=0&&d.witness<=1)
+ }
+ assert.equal(b.forwarded,warned?4:0)
+ assert.equal(cues.filter(x=>x==='alarm').length,b.forwarded)
+ assert.equal(cues.filter(x=>x==='caught').length,b.catches)
+ assert.equal(b.calls,policy==='log'?6:11)
+ assert.equal(b.losses,+(policy==='log'))
+ assert.equal(b.landings,1-b.losses)
+ assert.equal(b.saves,+(policy==='dive'))
+ if(policy==='log'){
+   pilot.key(' ',true);pilot.tick(.4)
+   assert.equal(b.losses,1);assert(d.lost)
+ }else{
+   assert.equal(cues.filter(x=>x==='column').length,5)
+   assert.equal(cues.filter(x=>x==='burst').length,4)
+   assert.equal(cues.filter(x=>x==='breach').length,2)
+   assert.equal(b.clips,policy==='climb'?0:2)
+ }
+}
+console.log('Four flight strategies matched at 12.5, 24, 30 and 60 Hz')

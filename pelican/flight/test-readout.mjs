@@ -12,7 +12,7 @@ const doc={body:{classList:{add(){}}},getElementById(k){if(!nodes.has(k))nodes.s
 const c=doc.getElementById('stage')
 let step,ms=1
 const renderer={domElement:c,info:{render:{calls:0}},setRenderTarget(){},setSize(x,y){c.width=x;c.height=y},setPixelRatio(){},render(){},getDrawingBufferSize(v){return v.set(c.width,c.height)}}
-Object.assign(globalThis,{window:globalThis,document:doc,renderer,location:{hash:['hold','film'].includes(process.argv[2])?'#night':'#readout'},devicePixelRatio:1,innerWidth:396,innerHeight:708,onblur:null,onkeydown:null,onkeyup:null,localStorage:{getItem(){},setItem(){}},addEventListener(){},requestAnimationFrame:f=>step=f})
+Object.assign(globalThis,{window:globalThis,document:doc,renderer,location:{hash:['hold','film'].includes(process.argv[2])?'#night':process.argv[2]?.startsWith('fourth')?'#fourth':process.argv[2]==='wire'?'#wire':'#readout'},devicePixelRatio:1,innerWidth:396,innerHeight:708,onblur:null,onkeydown:null,onkeyup:null,localStorage:{getItem(){},setItem(){}},addEventListener(){},requestAnimationFrame:f=>step=f})
 const script=fs.readFileSync('world.js','utf8').replace(/r=new T.WebGLRenderer\(.*\)\}/,'r=globalThis.renderer}')
 const result=await build({stdin:{contents:script,resolveDir:process.cwd()},bundle:true,write:false})
 new Function(result.outputFiles[0].text)()
@@ -47,6 +47,63 @@ function refuse(){
   const e={pointerId:2,clientX:344,clientY:548}
   c.onpointerdown(e);advance(1.26);c.onpointerup(e)
   advance(2.26)
+}
+if(process.argv[2]?.startsWith('fourth')){
+  const interrupt=process.argv[2]==='fourth-save'
+  advance(.32);tap(198,352)
+  advance(5.4)
+  assert.equal(c.dataset.copy,'operator')
+  advance(6)
+  assert.equal(c.dataset.route,'file')
+  assert.equal(c.dataset.copy,'flock')
+  if(interrupt){tap(199,473);advance(.4);assert.equal(c.dataset.route,'warn')}
+  toStage('flight',22)
+  toStage('readout',70)
+  detail('wire')
+  assert.equal(c.dataset.distress,interrupt?10:6)
+  assert.equal(changed.includes('perch'),interrupt)
+  assert.equal(c.dataset.copy,'flock')
+  advance(4.5)
+  assert.equal(c.dataset.copy,'operator')
+  assert.equal(c.dataset.reads,2)
+  advance(1.2)
+  tap(197,354);advance(.24)
+  assert.equal(c.dataset.copy,'flock')
+  console.log('The Fourth Listener',changed)
+  process.exit(0)
+}
+if(process.argv[2]==='wire'){
+  // Full phone touch path. A click on the paper is itself recorded.
+  detail('wire')
+  const read=()=>{tap(197,354);advance(.12)}
+  assert.equal(c.dataset.copy,'flock')
+  read()
+  assert.equal(c.dataset.copy,'operator')
+  read();read()
+  assert.equal(c.dataset.reads,2)
+  tap(91,476);advance(3.2)
+  assert.equal(c.dataset.copy,'flock')
+  tap(199,473);advance(3)
+  assert.equal(c.dataset.route,'file')
+  tap(306,475)
+  toStage('flight',35)
+  toStage('readout',65)
+  detail('wire')
+  assert.equal(c.dataset.distress,6)
+  assert.equal(c.dataset.escaped,0)
+  assert.equal(c.dataset.copy,'flock')
+  key('c');advance(.16)
+  assert.equal(c.dataset.reads,3)
+  key('r');advance(.16)
+  assert.equal(c.dataset.route,'warn')
+  key('f');toStage('flight',35)
+  toStage('perch',55)
+  // The full route leaves at t=0. The final salvo would be too close to the ship.
+  assert.equal(c.dataset.distress,6+10)
+  key('Escape');toStage('readout',28)
+  detail('wire')
+  console.log('Carbon copies, shared ledger, both warning routes, loss, retry, deck and return passed')
+  process.exit(0)
 }
 if(process.argv[2]==='hold'){
   advance(.32)

@@ -8,6 +8,7 @@ const flat=(color,map=null)=>new T.MeshBasicMaterial({color,map})
 const pad=n=>String(n).padStart(2,'0')
 const clock=t=>pad(Math.floor(t/60)%60)+':'+pad(Math.floor(t)%60)
 export {ledger} from './cadence.js'
+import {exchange} from './return-line.js'
 import {palm} from './palm.js'
 export function readout(parent,log,hear){
  const work=group(parent,5.62,0,2.32);work.rotation.y=-PI/2
@@ -60,7 +61,9 @@ export function readout(parent,log,hear){
    }
    pipe(base,black,.009,[d*.22,.85,.21],[d*.42,.775,.21],[d*.67,.79,.3],[d*.71,.81,.4],[d*.49,.8,.592])
  }
- label(work,0,2.284,.068,.754,.122,'#102322','#ffda87','‹ 04  READOUT',81)
+ label(work,-.116,2.284,.068,.509,.122,'#102322','#ffda87','‹ 04 READOUT',76)
+ label(work,.263,2.284,.068,.213,.122,'#b03b21','#ffebca','WIRE',61)
+ target('wire',work,.263,2.284,.089,.214,.14)
  for(let d of [-1,1]){
    label(work,d*.49,2.284,.07,.212,.122,'#ffcd76','#1b3131',d<0?'NOTES':'05–08',53)
    target('card'+(d<0?0:4),work,d*.49,2.284,.08,.235,.14)
@@ -261,7 +264,8 @@ export function readout(parent,log,hear){
  target('visit',tray,-.387,0,.04,.172,.279)
  label(work,0,.716,.971,.96,.062,'#192b29','#f8df9e','TAP GOLD  /  HOLD TO STOP',74)
  target('pay',work,0,.718,.98,.94,.116)
- target('exit',work,0,2.284,.1,.737,.127)
+ target('exit',work,-.116,2.284,.1,.497,.127)
+ const line=exchange(work,log.sea,hear,plane,label,target)
  batch(base)
  const feature=location.hash==='#night'
  let auto=feature,change=-1,pressed=null,close=-1,turn=-1,fade=0,lastSwitch=-8,focusAge=0
@@ -375,6 +379,7 @@ export function readout(parent,log,hear){
  }
  function tick(t,halt,active,dt){
    stopped=halt;now=t
+   line.update(t,dt,active&&detail==='wire')
    if(!active)pressed=null
    if(active)focusAge+=dt
    phosphor.uniforms.roll.value=1-S(t-lastSwitch,0,.19)
@@ -436,7 +441,10 @@ export function readout(parent,log,hear){
    const k=initial||turn>=0?1:1-exp(-delta*8.3);initial=false
    const f=49,range=(w,h)=>max(w/cam.aspect,h)/(2*Math.tan(f*PI/360))
    let q=V(0,1.46,.3),e=V(0,1.59,max(2.56,.54+range(1.13,1.75)))
-   if(detail==='monitor'){
+   if(detail==='wire'){
+     q=line.radio.position.clone();q.z+=.032
+     e=q.clone().add(V(0,0,range(.597,.709)))
+   }else if(detail==='monitor'){
      q=V(0,1.44,.55);e=q.clone().add(V(0,0,range(.79,.64)))
    }else if(detail==='chart'){
      q=V(0,.925,.656);e=q.clone().addScaledVector(V(0,sin(.96),cos(.96)),range(1.02,.535))
@@ -488,6 +496,8 @@ export function readout(parent,log,hear){
    auto=false
    if(change>=0&&key!=='exit'&&key!=='visit')return
    change=-1
+   if(detail==='wire'&&(key.startsWith('radio')||key==='next'||key==='prev'))return line.handle(key)
+   if(key.startsWith('radio'))key='wire'
    if(key==='exit'&&detail){detail='';return}
    if(key==='visit'||key==='exit'){detail='';initial=true;return key==='visit'?ch:-1}
    if(key==='next'||key==='prev'){
@@ -504,7 +514,7 @@ export function readout(parent,log,hear){
      if(!pressed)strike(now)
    }else if(key)detail=key
  }
- return {pose,pick,command,tick,observe,take,reset,begin,release,cancel,
+ return {get operatorCopy(){return line.viewing},resetWire:line.clear,pose,pick,command,tick,observe,take,reset,begin,release,cancel,
    size(w,h){phosphor.uniforms.dims.value.set(w,h)},
    // Match the expanding glass projection to the full drawing buffer.
    aspect(device){
