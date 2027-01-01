@@ -1,3 +1,4 @@
+import {switchPose,keyTravel} from './lift.js'
 import * as T from 'three'
 import {group,mesh,mat,V,paint,pi} from './model.js'
 import {lens} from './lens.js'
@@ -221,7 +222,7 @@ export function river(shared=null,interactive=false){
    }
    finish(scene,cam,g.t,k*(1-a),0,0,0,null,k<1?under.texture:exit,k<1?1-k:S(f,9.47,11.5))
  }
- function draw(t,air=t,exit=null,target=null,lookX=0,lookY=0,wake=0,aftermath=false,transfer=null,feedTime=0){
+ function draw(t,air=t,exit=null,target=null,lookX=0,lookY=0,wake=0,aftermath=false,transfer=null,feedTime=0,returning=null){
    paper.hide();terminal.badge(true);deskBill.visible=false
    motes.visible=true;nearBill.rotation.set(0,0,0);terminal.awaken(screen.texture,99)
    if(shared){yaw=lookX;pitch=lookY}
@@ -252,11 +253,13 @@ export function river(shared=null,interactive=false){
        [47,-.56,-.36,-33.77, -.60,-.50,-35.8,53],
        [51,-.22,-.12,-32.63, -.30,-.78,-35.38,55],
        [54,-.057,-.175,-32.36, .09,-1.17,-34.33,53],
-       [57,.07,-.67,-33.01, .425,-1.393,-34.13,49],
-       [60,.28,-1.016,-33.46, .55,-1.426,-33.997,46],
-       [63,.59,-1.083,-33.51, .572,-1.42,-33.97,45],
-       [66,.77,-.64,-33.01, .56,-1.406,-33.988,47],
-       [70,.47,.036,-31.97, .34,-1.143,-34.17,51],
+       [56.8,-.012,-.689,-33.04, .456,-1.396,-34.052,48],
+       [59.15,.037,-1.105,-33.613, .526,-1.423,-33.99,43],
+       [61.2,.164,-1.264,-33.763, .539,-1.428,-33.989,41],
+       [62.8,.183,-1.296,-33.833, .537,-1.439,-33.993,41],
+       [64.3,.133,-1.248,-33.951, .519,-1.448,-33.989,43],
+       [66.55,-.06,-.73,-33.69, .48,-1.372,-34.045,46],
+       [70,-.08,-.023,-32.08, .254,-1.144,-34.17,51],
        [74,.10,.31,-31.05, .035,-.91,-34.48,53]
      ],u)
      params.splice(0,7,...shot)
@@ -309,7 +312,7 @@ export function river(shared=null,interactive=false){
    eye.lerp(asBird,live)
    look.lerp(V(.04,-.09-.98*m.dip-.022*m.open+.14*stroke-.20*m.anticipation,-12+.35*m.dip),live)
    let wobble=interactive?.009:.024+.013*cos(air*2.2)
-   const damp=transfer?S(transfer.u,45,51):1
+   const damp=transfer?S(transfer.u,45,51)*(1-.91*windowed(transfer.u,55,61,64,69)):1
    eye.y+=damp*wobble*sin(air*2.22)+live*.009*m.loss*sin(t*41)
    eye.x+=damp*.019*sin(air*1.13)
    if(interactive&&live>0){
@@ -350,14 +353,24 @@ export function river(shared=null,interactive=false){
    motes.material.opacity=.51*(1-.98*desk)
    motes.position.set(sin(air*.26)*.24,cos(air*.17)*.16,cos(air*.29)*.22)
    const echoTime=transfer?memory.read(transfer.t+echo,true):null
-   const hit=interactive?(t>=56.4&&t<57.35?t-56.4:-1):(w.since<1?w.since:-1)
-   terminal.press(interactive?air:t,hit,interactive&&t===56.4);deposit(echoTime||w)
-   hand(t,hit<0?0:exp(-6*hit)*min(1,hit*36),interactive?.68-.52*cos(air*2.1):clamp(w.withdraw-.61*w.anticipation+.17+.22*sin(t*2.18),0,1))
+   const resting=clamp(.61-.35*cos(air*2.1),0,1)
    if(transfer){
-     const a=echoTime
-     const echoPress=(a.approach*.55+Math.exp(-5.2*a.since))*(1-S(transfer.u,54,57))
+     const a=echoTime,u=transfer.u
+     const echoPress=min(1,a.approach*.55+exp(-5.2*a.since))*(1-S(u,53,55))
      const tension=clamp(.54-.46*a.valence+.38*a.withdraw-.28*a.anticipation,0,1)
-     hand(t,echoPress,L(tension,.68-.52*cos(air*2.1),S(transfer.u,63,74)))
+     const {poised,rest,height,touch}=transfer.offer?switchPose(u,transfer.amount,transfer.off):
+       {poised:0,rest:S(u,59,74),height:0,touch:0}
+     const hesitate=L(L(tension,height,poised),transfer.off?1:resting,rest)
+     deposit(a,transfer.offer?transfer:null,touch)
+     const state=transfer.off?(transfer.amount===1?2:4):u<keyTravel?1:3
+     terminal.press(air,-1,true,{touch,state,dark:S(u,keyTravel+.07,keyTravel+.46),offer:transfer.offer,off:transfer.off?poised:transfer.amount})
+     hand(t,max(touch,echoPress),hesitate)
+   }else{
+     deposit(w,returning?{u:74,off:returning.off}:null)
+     const hit=returning?-1:interactive?(t>=56.4&&t<57.35?t-56.4:-1):(w.since<1?w.since:-1)
+     const off=returning?.off?1-S(t,57.5,59.1):0
+     terminal.press(interactive?air:t,hit,interactive&&t===56.4,returning?{touch:0,offer:true,state:off?2:3,dark:1,off}:null)
+     hand(t,hit<0?0:exp(-6*hit)*min(1,hit*36),interactive?L(resting,1,off):clamp(w.withdraw-.61*w.anticipation+.17+.22*sin(t*2.18),0,1))
    }
    scene.fog.density=.083-.074*windowed(t,5,9,29,32)-.074*desk
    first.visible=t<9.9;second.visible=t>28.95&&t<42;cubicle.visible=t>35;room.visible=t<32.4
@@ -373,7 +386,7 @@ export function river(shared=null,interactive=false){
    if(first.visible)a(t,eye.z,m.valence)
    if(second.visible)b(t,eye.z+22,m.valence)
    if(transfer&&transfer.u<61){
-     terminal.awaken(transfer.feed,99)
+     terminal.awaken(transfer.feed,99,transfer.off||transfer.amount>0)
     }else if(cubicle.visible&&!(floor?.stage==='readout'&&(floor.station.channel!==0||floor.station.takeTime>=0))){
      // The CRT sees the very same box, from beside the bird. No video plate.
      cubicle.visible=second.visible=false

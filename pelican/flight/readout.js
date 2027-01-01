@@ -420,7 +420,7 @@ export function readout(parent,log,hear){
    for(const s of roll)s.rotation.x=t*1.23
  }
  function observe(r,scene,active){
-   if(close>=0||now-video<(active?.042:.45))return
+   if(close>=0||now-video<(active?1/30-.0001:.45))return
    video=now
    const x=ch===1?3.25:-3.25
    const swing=.5-.5*cos(.82*focusAge),v=ch===2?-1:1

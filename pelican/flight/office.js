@@ -369,18 +369,37 @@ export function office(parent){
  for(let i=0;i<80;i++)panel(.002+rand()*1.2-.6,.74012,rand()*.55,rand()*.012,.00016,.00043,i%3?nickel:sand).rotation.y=rand()*pi
  shadow(.34,.4,.188,.254,.7464);shadow(.34,.4,.158,.213,.7466)
  // The mouse uses separate molded shells and a moving switch.
- const amber=mat(0xf78e27,0,.42,{emissive:0xff6508,emissiveIntensity:.32})
+ const amber=mat(0xf78e27,0,.47,{emissive:0xff6508,emissiveIntensity:.32,
+   map:plastic.map,bumpMap:plastic.map,bumpScale:.000073})
+ const bezel=mat(0xf6efd7,0,.64,{map:plastic.map,bumpMap:plastic.map,bumpScale:.00009})
  box(mouse,rubber,0,.009,0,.104,.018,.159,.008)
  box(mouse,sand,0,.019,0,.108,.018,.164,.008)
  box(mouse,ink,0,.029,0,.107,.012,.161,.005)
  box(mouse,plastic,0,.042,.031,.109,.037,.104,.015)
- box(mouse,bone,0,.042,-.048,.108,.023,.061,.008)
- box(mouse,rubber,0,.051,-.045,.1,.005,.064,.002)
+ box(mouse,bezel,0,.0413,-.048,.108,.0216,.061,.006)
+ // A second instance of Readout's instruction, inked into the switch bezel.
+ const stencil=(text,bg,fg)=>paint(448,136,(c,w,h)=>{
+   c.fillStyle=bg;c.fillRect(0,0,w,h)
+   c.fillStyle=fg;c.font='bold 103px monospace';c.textAlign='center'
+   if(text.length>6){c.font='bold 58px monospace';c.fillText(text,224,88,417);return}
+   c.fillText(text,224,105)
+   for(let x of [39,409]){c.beginPath();c.arc(x,69,9,0,6.29);c.fill()}
+   for(let i=0;i<280;i++)c.clearRect(rand()*w,rand()*h,1+rand()*5,1+rand())
+ })
+ const stops=[stencil('01','#303330','#fffce0'),stencil('HOLD TO STOP','#202c2c','#ffdb86'),stencil('HELD','#144d47','#daffed'),stencil('PAID','#602f26','#ffd4a9'),stencil('WIDE','#144d47','#daffed')]
+ const mark=mat(0xffffff,0,.85,{map:stops[0],alphaTest:.25})
+ plane(mouse,mark,-.05406,.0416,-.048,.0375,.011).rotation.y=-pi/2
+ for(const z of [-.0707,-.0253]){
+   const rivet=cyl(mouse,nickel,-.054,.0417,z,.00173,.0011,18)
+   rivet.rotation.z=pi/2
+   box(mouse,coal,-.0546,.0417,z,.00019,.00039,.00294).rotation.x=z*26
+ }
+ box(mouse,rubber,0,.0503,-.045,.1,.0042,.064,.002)
  let button=group(mouse,-.025,.052,-.045);button.rotation.x=-.066
  box(button,amber,0,0,0,.047,.012,.061,.0045)
- box(mouse,cream,.025,.052,-.045,.047,.011,.061,.004).rotation.x=-.066
+ box(mouse,bezel,.025,.052,-.045,.047,.011,.061,.004).rotation.x=-.066
  for(let i=0;i<3;i++){
-   box(button,led,0,.0062,-.006+i*.0037,.021,.0005,.00096)
+   box(button,ochre,0,.0062,-.006+i*.0037,.021,.0005,.00096)
    box(mouse,sand,.025,.058,-.048+i*.0037,.021,.0005,.001)
  }
  box(mouse,coal,0,.0607,.053,.029,.001,.006)
@@ -393,7 +412,7 @@ export function office(parent){
    g.addColorStop(0,'white');g.addColorStop(1,'#fff0')
    c.fillStyle=g;c.fillRect(0,0,64,64)
  })
- plane(button,glow,0,.008,0,.1,.1,-pi/2)
+ plane(button,glow,0,.00606,0,.046,.059,-pi/2)
  const cable=new T.CatmullRomCurve3([
     V(.34,.771,.323),V(.34,.769,.288),V(.356,.751,.231),V(.419,.745,.169),
     V(.435,.745,.117),V(.386,.745,.081),V(.279,.75,.096),V(.204,.77,.08),
@@ -406,20 +425,32 @@ export function office(parent){
  batch(shell)
  let light=new T.PointLight(0x8affb3,.069,1.2,2)
  light.position.set(0,1.025,.085);parent.add(light)
+ const notice=new T.Color(0x3c988f),spent=new T.Color(0xa34f2d)
  let shift=0
- return {badge(bird){roost.map=portraits[+bird]},face:crt.face,glass:crt.screen,mouse,pad:V(.315,.804,.355),cable,awaken(texture,cycle=1){
+ return {badge(bird){roost.map=portraits[+bird]},face:crt.face,glass:crt.screen,mouse,pad:V(.315,.804,.355),cable,awaken(texture,cycle=1,keepSwitch=false){
    shift=texture?Math.max(1,Math.floor(cycle)):0
    crt.awaken(texture,shift)
    light.color.setHex(shift?[0xbad9f2,0x94dfee,0xffc176][(shift-1)%3]:0x8affb3)
-   amber.color.setHex(shift?0xffaa2c:0xf78e27)
- },press(t,age,waiting=false){
+   if(!keepSwitch)amber.color.setHex(shift?0xffaa2c:0xf78e27)
+ },press(t,age,waiting=false,pose=null){
    const lift=waiting?.5-.5*Math.cos(t*2.1):0
-   const hit=age>=0?Math.exp(-6*age)*Math.min(1,age*36):0
-   button.position.y=.052-.006*hit
-   amber.emissiveIntensity=.19+.13*Math.sin(3.8*t)+hit*1.5+.56*lift
-   glow.opacity=.15+.09*Math.sin(3.8*t)+hit*.56+.23*lift
+   const hit=pose?pose.touch:age>=0?Math.exp(-6*age)*Math.min(1,age*36):0
+   button.position.y=.052-.0027*hit
+   amber.emissiveIntensity=.19+.13*Math.sin(3.8*t)+hit*.91+.43*lift
+   glow.opacity=.13+.07*Math.sin(3.8*t)+hit*.28+.15*lift
    light.intensity=.067+.002*Math.cos(t*28)+hit*.18
    tubeLight.intensity=.78+.012*Math.sin(t*27)+.014*Math.sin(t*18.2)-hit*.29
+   mark.map=stops[pose?.offer?(pose.state||1):0]
+   if(pose){
+     amber.color.setHex(0xffab32).lerp(notice,pose.off)
+     amber.emissiveIntensity*=1-.92*pose.off
+     glow.opacity*=1-pose.off
+     if(pose.state===3){
+       amber.color.lerp(spent,pose.dark)
+       amber.emissiveIntensity*=1-.985*pose.dark
+       glow.opacity*=1-pose.dark
+     }
+   }
    crt.refresh(t,age)
  }}
 }

@@ -12,7 +12,7 @@ const doc={body:{classList:{add(){}}},getElementById(k){if(!nodes.has(k))nodes.s
 const c=doc.getElementById('stage')
 let step,ms=1
 const renderer={domElement:c,info:{render:{calls:0}},setRenderTarget(){},setSize(x,y){c.width=x;c.height=y},setPixelRatio(){},render(){},getDrawingBufferSize(v){return v.set(c.width,c.height)}}
-Object.assign(globalThis,{window:globalThis,document:doc,renderer,location:{hash:process.argv[2]==='film'?'#night':'#readout'},devicePixelRatio:1,innerWidth:396,innerHeight:708,onblur:null,onkeydown:null,onkeyup:null,localStorage:{getItem(){},setItem(){}},addEventListener(){},requestAnimationFrame:f=>step=f})
+Object.assign(globalThis,{window:globalThis,document:doc,renderer,location:{hash:['hold','film'].includes(process.argv[2])?'#night':'#readout'},devicePixelRatio:1,innerWidth:396,innerHeight:708,onblur:null,onkeydown:null,onkeyup:null,localStorage:{getItem(){},setItem(){}},addEventListener(){},requestAnimationFrame:f=>step=f})
 const script=fs.readFileSync('world.js','utf8').replace(/r=new T.WebGLRenderer\(.*\)\}/,'r=globalThis.renderer}')
 const result=await build({stdin:{contents:script,resolveDir:process.cwd()},bundle:true,write:false})
 new Function(result.outputFiles[0].text)()
@@ -47,6 +47,26 @@ function refuse(){
   const e={pointerId:2,clientX:344,clientY:548}
   c.onpointerdown(e);advance(1.26);c.onpointerup(e)
   advance(2.26)
+}
+if(process.argv[2]==='hold'){
+  advance(.32)
+  tap(198,362)
+  toStage('desk',22)
+  toStage('reward',18)
+  toStage('eye',28)
+  toStage('hand',32)
+  // A brief press, followed by focus loss, can't count as refusal.
+  const e={pointerId:1,clientX:222,clientY:404}
+  c.onpointerdown(e);advance(.24);onblur();advance(.21)
+  assert.equal(c.dataset.course,'on')
+  c.onpointerdown(e);advance(.72);c.onpointerup(e)
+  assert.equal(c.dataset.course,'wide')
+  for(const stage of ['monitor','wing','veer','splash','return','receipt'])toStage(stage,28)
+  assert(!changed.includes('ship'))
+  advance(2.65);tap(197,348);toStage('readout',16)
+  advance(.96);assert.equal(c.dataset.responses,19)
+  console.log('Interrupted press, held key, intact ship and original ledger',changed)
+  process.exit(0)
 }
 if(process.argv[2]==='film'){
   advance(.32)

@@ -200,10 +200,15 @@ export function junction(){
    const a=R()*tau,b=Math.acos(2*R()-1),r=.52*Math.cbrt(R()),q=.55+R()**.66*.92
    return {a,x:r*sin(b)*cos(a),y:r*cos(b),z:r*sin(b)*sin(a),q,s:i<3?.079:.037+.028*R(),d:i===0?.012:i===1?.05:R()*1.36}
  })
- const transmitters=new T.InstancedMesh(new T.SphereGeometry(1,7,5),new T.MeshPhongMaterial({color:0xe3af48,specular:0x9e7249,shininess:43}),packet.length)
+ const transmitters=new T.InstancedMesh(new T.SphereGeometry(1,12,9),new T.MeshPhongMaterial({color:0xb17146,specular:0x684c34,shininess:37}),packet.length)
  transmitters.frustumCulled=false;scene.add(transmitters)
  // The pale ions traverse the channel. The two amber ligands stay on
  // the extracellular face. Timing and relative sizes serve the camera.
+ // Keep a single near-side ligand in focus through diffusion and
+ // binding. It stays outside, even as a different, pale ion goes through.
+ const ligand=add(new T.Mesh(new T.SphereGeometry(1,32,22),new T.MeshPhongMaterial({
+   color:0xffcd54,specular:0xfff6db,emissive:0x883608,shininess:32
+ })))
  const ions=new T.InstancedMesh(new T.SphereGeometry(1,8,6),new T.MeshPhongMaterial({color:0xb4e7e2,specular:0xe1fff7,shininess:18}),12)
  ions.frustumCulled=false;scene.add(ions)
  const path=new T.CatmullRomCurve3([[2.3,2.9,11.5],[1.33,2.67,8.08],[.17,2.36,4.13],[-.17,1.93,2.62],[-.41,1.33,2.17],[-.62,.49,1.64],[-.34,.19,1.04],[-.11,.14,.47],[0,-.155,.045],[0,-1.194,0]].map(p=>V(...p)),false,'catmullrom',.4)
@@ -217,12 +222,19 @@ export function junction(){
    proteins.instanceMatrix.needsUpdate=true
    packet.forEach(({a,x,y,z,q,s,d},i)=>{
      const h=t-3.28-d,k=S(h,0,.79),f=S(h,.67,2.55),r=i<2?.24:q*f**.73
-     const turn=i<2?(i===0?.30:3.95):a+.4*sin(5*h+i)
-     const j=f*(1-f)*.51
+     const turn=i<2?(i===0?2.72:3.95):a+.4*sin(5*h+i)
+     const j=f*(1-f)*(i===0?.156:.51)
      const yy=i<2?-.547-.039*gate:level(q)+.13+.37*Rfixed(i)+S(h,2.4,4.6)*.56
      const v=.014*sin(a+t*6)*(1-k)+.037*sin(t*15+a)*f*(1-f)
      node.position.set((x+vesicle.position.x)*(1-k)+v+f*r*cos(turn)+j*sin(9*h+a),L(L(y+vesicle.position.y,.942,k),yy,f)+v+j*cos(7*h+i),z*(1-k)+f*r*sin(turn)+j*sin(12*h-a))
-     node.scale.setScalar(s*(i<2?1:1-S(h,2.13,4.32)))
+     if(i===0){
+       ligand.position.copy(node.position)
+       ligand.position.z+=.174*S(h,0,1.16)*(1-S(h,1.16,2.47))
+       ligand.scale.setScalar(.067+.041*S(h,.47,1.11)-.033*S(h,1.86,2.68))
+       ligand.scale.y*=1.16
+       ligand.rotation.set(.49*sin(h*3.3),0,.51*cos(h*4.08))
+     }
+     node.scale.setScalar(i===0?0:s*(i===1?.91:.72*(1-S(h,1.92,3.94))))
      node.updateMatrix();transmitters.setMatrixAt(i,node.matrix)
    })
    transmitters.instanceMatrix.needsUpdate=true
@@ -232,13 +244,15 @@ export function junction(){
      const a=i*2.399963+.44*sin(8*f+i)
      const r=.032+.15*(1-S(f,0,.39))
      node.position.set(r*cos(a),-.28-.942*f,r*sin(a))
-     node.scale.setScalar((.024+.006*cos(i))*S(u,0,.13)*(1-S(u,.78,.995)))
+     node.scale.setScalar((i===0?.042:.021+.005*cos(i))*S(u,0,.13)*(1-S(u,.78,.995)))
      node.updateMatrix();ions.setMatrixAt(i,node.matrix)
    }
    ions.instanceMatrix.needsUpdate=true
    cam.aspect=aspect;cam.fov=49+12*S(t,2.12,6.41)+10*(1-S(aspect,.52,1.26))
    cam.position.copy(path.getPoint(t/9))
    const focus=aim.getPoint(t/9),down=S(t,6.14,8.1)
+   const guide=.68*S(t,3.63,4.63)*(1-S(t,5.66,6.77))
+   focus.lerp(ligand.position,guide)
    cam.up.set(0,1-down,-down)
    cam.lookAt(focus)
    cam.rotateY(yaw*(1-S(t,7.8,8.7)));cam.rotateX(pitch*(1-S(t,7.8,8.7)))

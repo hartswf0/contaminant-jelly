@@ -141,5 +141,8 @@ export function shiftGame(study,audio,recordPress=()=>{}){
    g.contact=S(age,0,.133)*(1-S(age,.16,.42))
  }
  function draw(){screen.draw(g);return screen.map}
- return {begin,step,fire,draw,preview,replay,rolls,get g(){return g},get map(){return screen.map},stop(){pending=null;g=null}}
+ function withhold(){
+   if(returnSlip){returnSlip.wide=true;returnSlip.held=true}
+ }
+ return {begin,withhold,step,fire,draw,preview,replay,rolls,get g(){return g},get map(){return screen.map},stop(){pending=null;g=null}}
 }

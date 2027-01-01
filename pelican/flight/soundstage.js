@@ -228,6 +228,14 @@ export function mix(ctx,bank,report=()=>{}){
    if(kind==='chair'){play('seat',53.15,.71,.52,.66,-.13,.37,0,1590);play('wheels',54.94,.56,.32,.69,.24,.32,.31,840)}
    if(kind==='foot'){play('shoe',55.48,.28,.49,.67+.15*rnd(),pan,.38,0,856);play('sole',13.58,.42,.74,.84+.16*rnd(),pan,.24,.038,1840)}
    if(kind==='cloth')play('cloth',16.22,.51,.91,.71,pan)
+   if(kind==='kernel'){
+     play('husk',44.169,.083,.37,1.31,-.36,.12,0,2680)
+     play('roll',49.303,.24,.27,1.38,-.42,.18,.097,1860)
+   }
+   if(kind==='withhold'){
+     play('sleeve',13.58,.41,.8,.73,.18,.34,0,2600)
+     play('open circuit',55.434,.38,.57,.78,-.13,.43,.17,1400)
+   }
    if(kind==='stop')play('relay',55.436,.51,.68,.85,pan,.54)
  }
  return {frame,mouse,hush,physical}

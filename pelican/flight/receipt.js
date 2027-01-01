@@ -48,7 +48,7 @@ export function printer(desk){
    c.lineTo(501,y);c.stroke()
    c.fillStyle=black;c.font='bold 55px monospace'
    c.fillText(pad(row.total||shots.length)+' PECKS',280,533)
-   c.font='bold 40px monospace';c.fillText(pad(hits)+' PAID',280,593)
+   c.font='bold 40px monospace';c.fillText(pad(hits)+' PAID'+(row.held?' / HELD':''),280,593)
    c.save();c.translate(280,694);c.rotate(-.084)
    c.fillStyle=red;c.strokeStyle=red;c.lineWidth=8;c.strokeRect(-213,-57,426,114)
    c.lineWidth=2;c.strokeRect(-203,-48,406,96)

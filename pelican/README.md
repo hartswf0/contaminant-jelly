@@ -4,15 +4,17 @@
 
 ## The Night Shift
 
-Two clicks in the headphones. A thumb on a key. Who is keeping count?
+Two clicks in the headphones. A finger waits above the key. Who is keeping count?
 
-The film plays the same machine, game, memory and return as the player. Tap once for sound. Leave it alone to watch a complete shift in about 110 seconds. To take over, press PAY at the station or play the ship on the screen. Reload the film to start its performance again. For the earlier sea opening use [the flight](./index.html#watch).
+The film plays the same machine, game, memory and return as the player. Tap once for sound. Leave it alone to watch a complete shift in about 113 seconds. To take over, press PAY at the station or play the ship on the screen. Reload the film to start its performance again. For the earlier sea opening use [the flight](./index.html#watch).
 
 ## 04 · Readout
 
 Tap **PAY** when it turns gold. The strip along the bottom of the desk works as a second, wider key. On a keyboard use Space. Wait through as many clicks as you like. An early or late tap costs one stamp. The paper keeps an honest record of earlier payments.
 
 Hana usually clicks alone. Jules often clicks twice, then pauses. Earn three stamps at each desk. The machine switches channels when you finish one. After both, watch the feed marked YOU. The six payments come back as a pattern of sound and light around the ship. A long gap contracts to a rest. You choose where and when to touch.
+
+There is one last chance to stop. When the camera comes back from the bird’s memory, watch the side of the mouse. While it says **HOLD TO STOP**, hold the screen anywhere or hold Space for half a second. The button goes green and the kernel stays in place. Release early and the shift continues. If you have already steered wide, the plate reads WIDE.
 
 Or **hold PAY** until the worker takes a hand off the mouse. Do this on both channels to walk to the window. You can also stop a worker whose quota you have already met by holding the key on that channel. When one desk is off duty the other can still join it.
 
@@ -108,7 +110,7 @@ Six seeded learners have separate clocks, policies, histories, and weights. The 
 
 ## Checks and recovery
 
-For the Readout sequence, the transport checks cover mistimed presses, duplicate contacts, two completed desks, the receipt, refusal, and the flight back to the ship. The #night run checks the chapter order through the desk, bay, eye, memory, hand, wing, return, and receipt. These are state and camera checks with drawing disabled. Visual checks use the browser build separately. Use commit 0b5daa2 for the earlier untimed recorder.
+For the Readout sequence, the transport checks cover mistimed presses, duplicate contacts, two completed desks, the receipt, a cancelled hold, refusal at the mouse and at both desks, and the flight back to the ship. The #night run checks the chapter order through the desk, bay, eye, memory, hand, wing, return, and receipt. These are state and camera checks with drawing disabled. Visual checks use the browser build separately. Use commit 0b5daa2 for the earlier untimed recorder.
 
 Commit 4984a01 restores the prior luminous circuit. Commit 7eee037 restores the earlier office and its simpler learning model. Commit 3de3708 restores the film corridor. Rebuild each from its own source and embedded assets.
 

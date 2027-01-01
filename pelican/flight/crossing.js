@@ -1,3 +1,4 @@
+import {lift,canLift,keyTravel} from './lift.js'
 import {wideWater} from './wide-water.js'
 import {ledger} from './readout.js'
 import {shiftGame} from './shift-game.js'
@@ -22,7 +23,8 @@ function buffer(){
 }
 export function crossing(r,c,show,iris,sleep){
  const study=river(r,true),audio=soundstage(),view=buffer(),inside=buffer()
- const records=ledger()
+ const records=ledger(),choice=lift()
+ let holdingKey=false
  let projection=location.hash==='#night',assistantTap=0
  const recordPress=()=>records.note(0,records.time||0)
  const brain=mind(r),game=shiftGame(study,audio,recordPress)
@@ -35,7 +37,8 @@ export function crossing(r,c,show,iris,sleep){
  function pace(u){
    if(chosen===null)return automatic?3.32-.98*S(phase(),10,20):1
    if(u<74)return 2.13+1.65*pulse(u,3.7,7.8,18,22)+1.07*pulse(u,19,22,25,29)
-      +.31*pulse(u,33,37,42,47)+2.36*pulse(u,44,52,67,74)
+      +.31*pulse(u,33,37,42,47)+2.36*pulse(u,44,52,67,74)-1.96*pulse(u,56.4,60,64.5,67.2)
+      -(roundTrip?1.09*pulse(u,57,59,61.93,62.59):0)
    if(spared&&u>120)return 1+1.09*(1-S(u,130,138))+.6*S(u,140,149)
    return 2.1+.25*pulse(u,74,78,81,86)+2.1*pulse(u,81,86,91,95)+.92*pulse(u,90,94,109,112)+1.45*pulse(u,105,111,117,123)
        -1.1*S(u,133,137)+2.16*pulse(u,138.6,141,151,153)
@@ -43,7 +46,7 @@ export function crossing(r,c,show,iris,sleep){
  }
  let arrived=false,released=false
  function fresh(){
-   roundTrip=spared=false;bay=null;mx=drag=null
+   roundTrip=spared=holdingKey=false;choice.reset();bay=null;mx=drag=null
    select(active);elapsed=wait;game.begin(active,0,[],true);resume()
  }
  const renderLock=typeof location.search==='string'&&new URLSearchParams(location.search).get('quality')==='print'
@@ -140,18 +143,26 @@ export function crossing(r,c,show,iris,sleep){
      const bank=orbit*(.122*sin(t*.265)*pulse(t,0,5,17,26)-.127*sin((t-40)*.34)*pulse(t,37,43,58,71))
      const sweep=orbit*(10*sin(.275*t)*pulse(t,0,3,17,24)-13*sin(.247*(t-37))*pulse(t,36,44,58,69))
      const climb=orbit*(6.4*cos(t*.33)*pulse(t,0,5,19,27)+9*sin((t-40)*.38)*pulse(t,37,44,56,65))
-     const theta=(yaw+sweep+q*(id===1?13:0))*PI/180+az,phi=(elev+climb+q*(id===1?22:0))*PI/180
+     // See over the shelf and down between the two near jackets. Keep
+     // the head triangle open until the chosen eye starts to fill the lens.
+     const trio=linked?S(t,20,25.9)*(g?S(g.finish,7.6,11.4):1-S(entry,0,2.3)):0
+     const theta=(L(yaw,69,trio)+sweep+q*(id===1?13:0))*PI/180+az,phi=(L(elev,18.2,trio)+climb+q*(id===1?22:0))*PI/180
      const drift=orbit*(-.13*pulse(t,0,5,6,12)-.16*pulse(t,10,16,18,25)
        +.37*S(t,37,44)*(1-S(t,44,50))-.16*pulse(t,51,55,59,66))
-     const dist=range*L(1,scale,mobile)*(1-.31*q*(id!==0))*(1+drift)
+     const dist=L(range*L(1,scale,mobile)*(1-.31*q*(id!==0))*(1+drift),L(.49,.644,mobile),trio)
      const aim=V(x,y+.68*mobile*(1-S(t,4,13)+S(t,62,71))+q*(pos[id][0]-pos[0][0])*.01,z+q*(pos[id][1]-pos[0][1])*.01)
+     if(trio)aim.lerp(V(-1.504,-.014,0),trio)
      const offset=V(cos(theta)*cos(phi),sin(phi),sin(theta)*cos(phi)).multiplyScalar(dist)
      const from=plane.localToWorld(aim.clone().add(offset)),focus=plane.localToWorld(aim)
      const outside=g?1-S(t,10.2,20.7):0
      if(outside){
        // The horizon stays level while the far wing swings under it.
        const closure=S(g.finish,17.4,30.8),wind=.5-.5*cos(.87*g.t)
-       const chase=V(.761,.47-.05*closure+.011*wind,.607).normalize()
+       // The first view outside coasts from a high view over the wing
+       // into the ship's wake. Drift back to neutral on the return to the bay.
+       const coast=S(g.finish,17.1,28.3),level=S(t,10.4,18.6)
+       const lower=(1-level)*(.108-.225*coast+.016*sin(.98*g.t))
+       const chase=V(.761,.45+lower+.011*wind,.607).normalize()
          .multiplyScalar(L(6.19,11.38,mobile)*(1-.122*closure))
        const follow=plane.position.clone()
        from.lerp(follow.clone().add(chase),outside)
@@ -160,12 +171,13 @@ export function crossing(r,c,show,iris,sleep){
        // the vessel from the point when the three screens begin to close.
        const framing=1-S(t,14.5,20.5)
        const sight=from.clone().sub(focus),azimuth=Math.atan2(sight.z,sight.x)
-       sight.applyAxisAngle(V(0,1,0),(azimuth-(.666-.1*mobile-.035*closure))*framing)
+       sight.applyAxisAngle(V(0,1,0),(azimuth-(.666-.1*mobile-.035*closure+(1-level)*(.073-.133*coast)))*framing)
        from.copy(focus).add(sight)
        const drift=g.lane*outside
        plane.position.add(V(.74,-.07,-.57).multiplyScalar(drift))
        plane.position.add(V(.13,-.55,-.24).multiplyScalar(Math.abs(drift)))
        plane.rotation.z+=outside*(.086*g.contact+.019*wind)
+       plane.rotation.x+=outside*(1-level)*(.165*sin(PI*(coast-.24))-.054)
        plane.updateMatrixWorld(true)
      }
      cam.near=clamp(dist*.003,.00085,.04)
@@ -249,6 +261,7 @@ export function crossing(r,c,show,iris,sleep){
          bay.hull=hull;bay.keysOpen=t>16.5
        }
      }
+     if(!spared&&fall>21)boat.userData.pool?.(r,cam)
      r.setRenderTarget(dest);r.render(scene,cam);r.setRenderTarget(null)
      if(!dest&&chosen===null&&lift>.29&&t<48)hit={cells,cam}
      if(!dest&&fall<0)plates=cells.map(b=>b.last)
@@ -388,7 +401,7 @@ export function crossing(r,c,show,iris,sleep){
    if(c.dataset.stage!==stage){
      c.dataset.stage=stage
      c.dataset.bird=chosen===null?'':String(active+1)
-     c.setAttribute('aria-label',stage==='awake'?'Tap the monitor to play, the mouse to follow the next pigeon, or swipe up to stand.':stage==='desk'?(guided?'The hand will click. Tap the mouse to click now.':'Tap the mouse under the hand or press Enter.'):stage==='flight'?'Tap one of the three pigeons or press 1, 2 or 3 when the cover opens.':stage==='memory'?'Tap for grain. Hold and release to take it away.':'Following pigeon '+(active+1)+'. Drag up or down to travel.')
+     c.setAttribute('aria-label',stage==='hand'&&roundTrip?'Hold to lift the finger and spare the ship.':stage==='awake'?'Tap the monitor to play, the mouse to follow the next pigeon, or swipe up to stand.':stage==='desk'?(guided?'The hand will click. Tap the mouse to click now.':'Tap the mouse under the hand or press Enter.'):stage==='flight'?'Tap one of the three pigeons or press 1, 2 or 3 when the cover opens.':stage==='memory'?'Tap for grain. Hold and release to take it away.':'Following pigeon '+(active+1)+'. Drag up or down to travel.')
    }
    if(chosen===null){watch(phase(),air);return}
    const aspect=width/height
@@ -416,7 +429,7 @@ export function crossing(r,c,show,iris,sleep){
      // Its last contacts arrive under the worker's index finger.
      const t=Math.min(28.91,memoryAt(s))
      if(u<61)study.draw(t,wall,null,inside,az*.48,0,0,false,null,u)
-     study.draw(56.4,wall,null,null,az*.42,0,0,false,{u,t,feed:inside.texture})
+     study.draw(56.4,wall,null,null,az*.42,0,0,false,{u,t,feed:inside.texture,offer:roundTrip,off:spared,amount:choice.amount})
    }else if(spared&&s>=sea){
      if(s<107.95)watch(72,air+.74*u,null,0,false,s-sea)
      else {
@@ -435,7 +448,7 @@ export function crossing(r,c,show,iris,sleep){
        if(restart)watch(0,air+.74*u,view,0,false,-1,reg)
        else watch(37,air+.74*u,view,0,true,-1,reg)
      }
-     study.draw(local,wall,local>=59.4?view.texture:null,null,az*.42,0,0,restart)
+     study.draw(local,wall,local>=59.4?view.texture:null,null,az*.42,0,0,restart,null,0,roundTrip?{offer:true,off:spared}:null)
      if(!clicked)mx=study.mouse()
    }else if(s<sea){
      watch(37+s-back,air+.74*u,null,0,true)
@@ -536,7 +549,9 @@ export function crossing(r,c,show,iris,sleep){
    if(roundTrip&&u>=(spared?155:161.55)){projection=false;fresh();return}
    if(roundTrip&&u<0){elapsed=0;return}
    if(roundTrip&&u>=137&&elapsed<137&&spared)audio.physical('plume')
-   if(roundTrip&&u>=wait&&!clicked){clicked=true;audio.mouse()}
+   if(roundTrip&&elapsed<keyTravel&&u>=keyTravel&&!spared&&dt>0)audio.mouse()
+   if(roundTrip&&elapsed<keyTravel+1.59&&u>=keyTravel+1.59&&!spared&&dt>0)audio.physical('kernel')
+   if(roundTrip&&u>=wait&&!clicked)clicked=true
    if(u<0){
      chosen=null;clock+=u;elapsed=0;clicked=false;active=0;mx=null
    }else if(u>=end){
@@ -571,7 +586,7 @@ export function crossing(r,c,show,iris,sleep){
    drag=null;game.stop();resume()
    if(result==='stand'||result==='report'){mx=[0,0];stand();if(result==='report'){floor.station.command('ch0');floor.key('4',true)}}
    else {
-     roundTrip=true;spared=g.wide;bay=null;offset+=g.t
+     roundTrip=true;spared=g.wide;choice.reset();holdingKey=false;bay=null;offset+=g.t
      chosen=26;elapsed=0;clicked=false;mx=null
    }
  }
@@ -610,7 +625,14 @@ export function crossing(r,c,show,iris,sleep){
      const k=1-exp(-dt*9.5)
      const pressing=drag&&drag.d<12&&wall-drag.since>.22&&!mx
      const training=chosen!==null&&elapsed>=30&&elapsed<56
-     const push=pressing&&!training&&!drag.memory&&!reduced
+     // Holding the second gold key lifts the finger, just as on Readout.
+     // Do not let a hold begun on the feeding glass count at the desk.
+     const handDown=holdingKey||(drag?.lift&&drag.d<12)
+     if(roundTrip&&!spared&&choice.update(elapsed,handDown,paused?0:dt)){
+       spared=true;game.withhold();c.dataset.course='wide'
+       audio.physical('withhold')
+     }
+     const push=pressing&&!training&&!drag.memory&&!reduced&&!drag.lift
      cruise+=((push?1.85:1)-cruise)*(1-exp(-dt*(push?3.4:5.2)))
      const travel=clamp(scrub*k,-dt*14,dt*14)
      scrub-=travel;if(abs(scrub)<.001)scrub=0
@@ -626,7 +648,10 @@ export function crossing(r,c,show,iris,sleep){
      seeking=abs(travel)>.006
      audio.pause(paused)
      if(dirty||running||travel||abs(old-az)>1e-6){
-       const f=running?pace(elapsed)*cruise:0
+       const brake=roundTrip&&handDown&&!spared&&canLift(elapsed)?1-.84*S(elapsed,55,62):1
+       const moving=pace(elapsed)*cruise*brake
+       const catching=handDown&&roundTrip&&!spared&&canLift(elapsed)
+       const f=running?(catching?min(moving,max(0,keyTravel-.12-elapsed)/max(dt,1e-5)):moving):0
        const delta=travel+dt*f
        move(delta,running&&!seeking?dt:0);draw();dirty=false
      }
@@ -699,11 +724,11 @@ export function crossing(r,c,show,iris,sleep){
    return {x:x<width*.5?.103:.897,y:y<height*.5?.21:.79}
  }
  c.onpointerdown=e=>{
-   if(projection&&!started){start();return}
+   if(projection&&!started){start();if(!roundTrip||!canLift(elapsed))return}
    if(walking()){start();c.setPointerCapture(e.pointerId);floor.pointer(e,'down');return}
    if(drag)return
    lean=0
-   drag={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,id:e.pointerId,d:0,at:performance.now(),last:performance.now(),since:wall,was:started,seated:!!mx,memory:chosen!==null&&elapsed>32&&elapsed<54}
+   drag={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,id:e.pointerId,d:0,at:performance.now(),last:performance.now(),since:wall,was:started,seated:!!mx,lift:roundTrip&&canLift(elapsed),memory:chosen!==null&&elapsed>32&&elapsed<54}
    c.setPointerCapture(e.pointerId);start()
  }
  c.onpointermove=e=>{
@@ -747,10 +772,10 @@ export function crossing(r,c,show,iris,sleep){
      g.hover=null;drag=null;return
    }
    if(performance.now()-drag.last>74)lean=0
-   if(drag.d<10)press(e.clientX,e.clientY,(performance.now()-drag.at)*.001,drag.was)
+   if(drag.d<10&&!drag.lift)press(e.clientX,e.clientY,(performance.now()-drag.at)*.001,drag.was)
    drag=null
  }
- c.onpointercancel=onblur=()=>{floor?.clear();drag=null;look=scrub=lean=0;cruise=1}
+ c.onpointercancel=onblur=()=>{holdingKey=false;floor?.clear();drag=null;look=scrub=lean=0;cruise=1}
  c.onwheel=e=>{e.preventDefault();if(walking()||game.g)return;scrub=clamp(scrub+e.deltaY*.011,-18,18)}
  onkeydown=e=>{
    const k=e.key.toLowerCase()
@@ -770,6 +795,7 @@ export function crossing(r,c,show,iris,sleep){
      return
    }
    if(walking()){if(!e.repeat){start();floor.key(k,true)}return}
+   if(k===' '&&roundTrip&&(canLift(elapsed)||holdingKey)){e.preventDefault();start();holdingKey=true;return}
    if(mx&&k==='4'){start();stand();floor.key('4',true);return}
    if(mx&&['w','e','arrowup',' '].includes(k)){start();stand();return}
    if(e.repeat&&[' ','Enter','1','2','3'].includes(e.key))return
@@ -779,7 +805,7 @@ export function crossing(r,c,show,iris,sleep){
    if(hit&&['1','2','3'].includes(e.key)){start();select(+e.key-1,location.hash==="#watch");resume()}
    if(e.key==='Enter'){start();commit()}
  }
- onkeyup=e=>{if(walking())floor.key(e.key.toLowerCase(),false)}
+ onkeyup=e=>{if(e.key===' ')holdingKey=false;if(walking())floor.key(e.key.toLowerCase(),false)}
  addEventListener('resize',()=>{dirty=true})
  requestAnimationFrame(advance)
 }
